@@ -1,5 +1,6 @@
 "use client";
 
+import { StewardClaims } from "@/components/owner-kit/claims";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DemoBadge } from "@/components/badges/demo-badge";
@@ -134,6 +135,7 @@ export function StewardHomeView(props: StewardHomeProps) {
           />
         )}
         {waitingPhotos}
+        <StewardClaims locale={locale} regionId={region.id} />
         <section className="space-y-4">
           <h2 className="min-w-0 text-[22px] font-bold break-words">{m.places}</h2>
           <div className="max-w-prose space-y-2 rounded-[10px] bg-kamenozoki p-4">

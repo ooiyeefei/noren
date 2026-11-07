@@ -286,7 +286,7 @@ export const listOwned = query({
   returns: v.array(placeSummary),
   handler: async (ctx) => {
     const person = await requirePerson(ctx);
-    if (person.role !== "business_owner") return [];
+    // Ownership can coexist with a creator or steward role.
     const owners = await ctx.db
       .query("placeOwner")
       .withIndex("by_personId", (q) => q.eq("personId", person._id))
@@ -640,7 +640,7 @@ export const attachOwner = mutation({
       throw appError("not_found", "place not found");
     const person = await ctx.db.get("person", personId);
     if (person === null) throw appError("not_found", "person not found");
-    if (person.role !== "business_owner") {
+    if (!["business_owner", "creator", "steward"].includes(person.role)) {
       throw appError("conflict", "set the role to business_owner first");
     }
     if (await isVerifiedOwner(ctx, personId, placeId)) return null;

@@ -41,14 +41,14 @@ export type OpenTextSource = {
 /** `listForPlace` does not carry the source of an open-text claim; the container joins it in. */
 export type OwnerClaim = ClaimViewLike & { openText?: OpenTextSource };
 
-export type OwnerRegionProps = Pick<
+export type OwnerRegionProps = { kit?: { tags: string[]; categories: Record<string, string[]>; neighbourhoods: Record<string, string[]> } } & Pick<
   RegionConfig,
   "locales" | "defaultLocale" | "nameFallback" | "cautionVocabulary"
 >;
 
 export function toOwnerRegion(region: RegionConfig): OwnerRegionProps {
   const { locales, defaultLocale, nameFallback, cautionVocabulary } = region;
-  return { locales, defaultLocale, nameFallback, cautionVocabulary };
+  return { locales, defaultLocale, nameFallback, cautionVocabulary, kit: { tags: Object.values(region.name), categories: Object.fromEntries((region.categories ?? []).map(c => [c.key, Object.values(c.labels)])), neighbourhoods: Object.fromEntries((region.neighbourhoods ?? []).map(n => [n.id, Object.values(n.names)])) } };
 }
 
 export type ReviewGroups<T> = { toReview: T[]; confirmed: T[]; published: T[] };

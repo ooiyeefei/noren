@@ -1,0 +1,15 @@
+.poster { background: white; border: 1px solid #d3dae2; color: #23305c; width: 100%; max-width: 620px; margin: 0 auto; break-inside: avoid; }
+.curtain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 20px 24px 0; }
+.curtain span { background: #23305c; color: white; text-align: center; padding: 25px 0 30px; font: 42px var(--font-shippori), serif; }
+.words { padding: 34px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.words h2 { font-family: var(--font-shippori), serif; font-size: clamp(24px, 4vw, 42px); overflow-wrap: anywhere; line-height: 1.3; }
+.japanese { font-size: 23px; }.url { font-size: 11px; overflow-wrap: anywhere; max-width: 100%; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :global(body):has(.kit[data-paper="A5"]) { page: small; }
+  @page small { size: A5; margin: 8mm; }
+  :global(body) * { visibility: hidden; }
+  .poster, .poster * { visibility: visible; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .poster { position: absolute; top: 0; left: 0; width: 100%; max-width: none; border: 0; }
+  .controls { display: none; }
+}

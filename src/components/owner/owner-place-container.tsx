@@ -1,5 +1,6 @@
 "use client";
 
+import { EnglishKit } from "@/components/owner-kit/kit";
 import { use } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { messagesFor, type Locale } from "@/lib/i18n";
@@ -73,6 +74,8 @@ function OwnerPlaceQuery({
     openText: openText.get(claim._id),
   }));
   return (
+    <>
+    <EnglishKit locale={locale} input={{ names: place.names, claims, url: `https://noren.yooi.me/${locale}/places/${encodeURIComponent(place.slug)}`, tags: [...(region.kit?.tags ?? []), ...(region.kit?.neighbourhoods[place.neighbourhood ?? ""] ?? []), ...(region.kit?.categories[place.category ?? ""] ?? [])] }} />
     <OwnerPlaceView
       locale={locale}
       region={region}
@@ -93,6 +96,7 @@ function OwnerPlaceQuery({
         await withdraw({ interviewId: interviewId(id) });
       }}
     />
+    </>
   );
 }
 

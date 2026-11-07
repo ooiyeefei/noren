@@ -24,7 +24,7 @@ export async function canReadPlace(
   if (place.visibility === "pilot") return viewer !== null;
   if (viewer === null) return false;
   if (viewer.role === "steward" || place.createdBy === viewer._id) return true;
-  if (viewer.role !== "business_owner") return false;
+  // Ownership may coexist with the creator role.
   const ownership = await ctx.db
     .query("placeOwner")
     .withIndex("by_placeId_and_personId", (q) =>
@@ -55,7 +55,7 @@ export async function readablePlaces(
 
   const found = new Map<Doc<"place">["_id"], Doc<"place">>();
   const ownerships =
-    viewer?.role === "business_owner"
+    viewer !== null
       ? await ctx.db
           .query("placeOwner")
           .withIndex("by_personId", (q) => q.eq("personId", viewer._id))
@@ -97,7 +97,7 @@ export async function readablePlaces(
         .take(limit)
     ).filter(isOwnDraft),
   );
-  if (viewer.role === "business_owner") {
+  if (ownerships.length > 0) {
     for (const { placeId } of ownerships) {
       const place = await ctx.db.get("place", placeId);
       if (place !== null && isOwnDraft(place)) found.set(place._id, place);

@@ -133,6 +133,7 @@
       "steward": "Demo Steward (mock)"
     }
   },
+  "ownerClaims": { "enabled": true },
   "collection": {
     "panelsPerSet": 6,
     "checkInMetres": 50,
@@ -148,7 +149,8 @@
         "draft": 3,
         "check": 10,
         "report": 3,
-        "photo": 5
+        "photo": 5,
+        "claim": 2
       }
     }
   },

@@ -72,7 +72,10 @@ export async function requireRole(
   const person = await requirePerson(ctx);
   const allowed = new Set<Role>(roles);
   if (allowed.has("creator")) allowed.add("steward");
-  if (!allowed.has(person.role)) {
+  const owns = placeId !== undefined && allowed.has("business_owner")
+    ? await ctx.db.query("placeOwner").withIndex("by_placeId_and_personId", q => q.eq("placeId", placeId).eq("personId", person._id)).unique()
+    : null;
+  if (!allowed.has(person.role) && owns === null) {
     throw appError("forbidden", `the ${person.role} role may not do this`);
   }
   if (person.role === "business_owner" && placeId !== undefined) {

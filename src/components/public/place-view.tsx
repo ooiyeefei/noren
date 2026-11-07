@@ -1,3 +1,4 @@
+import { PlaceClaim } from "@/components/owner-kit/claims";
 import { removalHref } from "@/components/takedown/takedown-logic";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ChevronLeft } from "lucide-react";
@@ -269,6 +270,7 @@ export function PlaceView({
             </div>
           </section>
         )}
+        <PlaceClaim locale={locale} placeId={place._id} />
         <div className="border-t border-line pt-10 pb-4">
           <a
             className="inline-flex min-h-11 items-center text-[15px] text-ai underline"

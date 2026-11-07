@@ -118,6 +118,7 @@ export const regionSchema = z
      * The neighbourhood noren collection. The established-account limits live in
      * convex/lib/rateLimit.ts; `newAccount` is what an account gets in its first days.
      */
+    ownerClaims: z.strictObject({ enabled: z.boolean() }).default({ enabled: false }),
     collection: z.strictObject({
       panelsPerSet: z.number().int().min(2).max(12),
       /** How near a place's pin a check-in passes, and how much of the phone's error may count. */
@@ -136,6 +137,7 @@ export const regionSchema = z
           check: dailyLimit,
           report: dailyLimit,
           photo: dailyLimit,
+          claim: dailyLimit.default(2),
         }),
       }),
     }),

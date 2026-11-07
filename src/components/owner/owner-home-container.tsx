@@ -1,5 +1,6 @@
 "use client";
 
+import { MyClaims } from "@/components/owner-kit/claims";
 import { Component, useMemo, type ReactNode } from "react";
 import { useQueries, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -66,6 +67,8 @@ function OwnerHomeQuery({ locale, region }: { locale: Locale; region: OwnerRegio
   const m = messagesFor(ownerMessages, locale);
   const unnamed = messagesFor(publicMessages, locale).unnamed;
   return (
+    <>
+    <MyClaims locale={locale} />
     <OwnerHomeView
       locale={locale}
       items={places.map((place) => {
@@ -89,6 +92,7 @@ function OwnerHomeQuery({ locale, region }: { locale: Locale; region: OwnerRegio
         };
       })}
     />
+    </>
   );
 }
 

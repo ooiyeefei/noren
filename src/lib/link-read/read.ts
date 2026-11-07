@@ -2,6 +2,7 @@ import { describeSource } from "../adapters";
 import type { SourceAdapterId } from "../domain/constants";
 import { isAllowedServerFetch, isPublicAddress, isPublicPageUrl } from "../security/outbound";
 import { describeCheckFailure } from "../story-finder/check";
+import { plainText } from "./page";
 import { AUTHOR_MAX, CAPTION_MAX, cleanText, decodePage, pageTags, tweetText } from "./page";
 import { EMBED_ONLY_ADAPTERS, type LinkRead } from "./types";
 
@@ -200,4 +201,28 @@ export async function readLink(
   } catch (error) {
     return { outcome: "unread", failure: describeCheckFailure(error) };
   }
+}
+
+/** Reads only a claimant's verification code; page text is never returned or stored. */
+export async function readProofCode(start: string, code: string, options: LinkReadOptions): Promise<{ found: boolean; failure?: string }> {
+  try {
+    const signal = AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS);
+    let url = new URL(start);
+    for (let hop = 0; hop <= REDIRECT_LIMIT; hop++) {
+      await assertReadable(url, options, signal);
+      const response = await (options.fetch ?? globalThis.fetch)(url.href, { redirect: "manual", credentials: "omit", signal, headers: { "User-Agent": USER_AGENT, Accept: "text/html" } });
+      if (response.status >= 300 && response.status < 400) {
+        discard(response);
+        const location = response.headers.get("location");
+        if (!location) throw new LinkReadError("PageFailed", response.status);
+        url = new URL(location, url); continue;
+      }
+      if (!response.ok) { discard(response); throw new LinkReadError("PageFailed", response.status); }
+      const type = response.headers.get("content-type");
+      if (!/^\s*(?:text\/html|application\/xhtml\+xml)/i.test(type ?? "")) { discard(response); throw new LinkReadError("NotAPage"); }
+      const html = decodePage(await cappedBytes(response), type).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+      return { found: plainText(html, BYTE_LIMIT).includes(code) };
+    }
+    throw new LinkReadError("TooManyRedirects");
+  } catch (error) { return { found: false, failure: describeCheckFailure(error) }; }
 }

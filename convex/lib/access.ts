@@ -77,7 +77,7 @@ export async function isVerifiedOwner(
   placeId: Id<"place">,
 ): Promise<boolean> {
   const person = await ctx.db.get("person", personId);
-  if (person?.role !== "business_owner") return false;
+  if (person === null) return false;
   const owner = await ctx.db
     .query("placeOwner")
     .withIndex("by_placeId_and_personId", (q) => q.eq("placeId", placeId).eq("personId", personId))
@@ -100,7 +100,7 @@ export async function canManagePlace(
 ): Promise<boolean> {
   if (viewer === null) return false;
   if (viewer.role === "steward" || viewer._id === place.createdBy) return true;
-  if (viewer.role !== "business_owner") return false;
+  // A creator can also own a place without losing their creator role.
   return (
     (await ctx.db
       .query("placeOwner")

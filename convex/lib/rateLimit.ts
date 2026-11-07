@@ -35,6 +35,7 @@ const CONTRIBUTIONS_PER_DAY = {
   draft: 30,
   check: 100,
   report: 20,
+  claim: 5,
 } as const;
 
 /** Whether this person's account is still in its first days, in this region's reckoning. */

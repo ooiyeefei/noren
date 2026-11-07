@@ -53,6 +53,8 @@ import type * as osmSeed from "../osmSeed.js";
 import type * as overtureSeed from "../overtureSeed.js";
 import type * as pages from "../pages.js";
 import type * as people from "../people.js";
+import type * as ownerClaims from "../ownerClaims.js";
+import type * as ownerClaimActions from "../ownerClaimActions.js";
 import type * as placeStories from "../placeStories.js";
 import type * as placeStoryActions from "../placeStoryActions.js";
 import type * as places from "../places.js";
@@ -127,6 +129,8 @@ declare const fullApi: ApiFromModules<{
   overtureSeed: typeof overtureSeed;
   pages: typeof pages;
   people: typeof people;
+  ownerClaims: typeof ownerClaims;
+  ownerClaimActions: typeof ownerClaimActions;
   placeStories: typeof placeStories;
   placeStoryActions: typeof placeStoryActions;
   places: typeof places;

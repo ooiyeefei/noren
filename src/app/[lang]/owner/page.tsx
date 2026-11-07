@@ -13,7 +13,7 @@ export default async function Page() {
   const locale = await getLocale();
   return (
     <PageContainer locale={locale} title={messagesFor(ownerMessages, locale).homeTitle}>
-      <RequireRole locale={locale} roles={["business_owner"]}>
+      <RequireRole locale={locale} roles={["user", "business_owner", "creator", "steward"]}>
         <Suspense fallback={<OwnerLoading locale={locale} />}>
           <OwnerHomeContainer locale={locale} region={toOwnerRegion(getActiveRegion())} />
         </Suspense>

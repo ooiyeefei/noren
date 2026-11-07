@@ -6,7 +6,10 @@ import { placeTables } from "./tables/places";
 import { storyFinderTables } from "./tables/storyFinder";
 import { storyPhotoTables } from "./tables/storyPhotos";
 
+import { ownerClaimTables } from "./tables/ownerClaims";
+
 export default defineSchema({
+  ...ownerClaimTables,
   ...placeTables,
   ...interviewTables,
   ...communityTables,
