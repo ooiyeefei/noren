@@ -136,6 +136,7 @@ export const regionSchema = z
           check: dailyLimit,
           report: dailyLimit,
           photo: dailyLimit,
+          voice: dailyLimit.default(5),
         }),
       }),
     }),
@@ -160,6 +161,12 @@ export const regionSchema = z
       /** A key from cautionVocabulary: the owner has said no photos. */
       refusingCaution: z.string().min(1),
     }),
+    voice: z
+      .strictObject({
+        enabled: z.boolean(),
+        maxSeconds: z.number().int().positive().max(120),
+      })
+      .default({ enabled: false, maxSeconds: 120 }),
     legal: z.strictObject({
       /** Named legal operator shown on notices; null until decided (blocks real people's stories). */
       operatorName: z.string().min(1).nullable(),
