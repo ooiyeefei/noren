@@ -60,7 +60,10 @@ for (const locale of ["en", "ja"] as const) {
     expect(html).not.toMatch(/\b\d+ (?:people|reports?)\b|\d+人|\d+件/);
     expect(html).not.toMatch(/✓|✔|text-(?:green|red)|bg-(?:green|red)/);
     expect(html).not.toMatch(/\b(?:rating|score|star|sentiment)s?\b/i);
-    expect(html).toContain(`href="/${locale}/takedown?page=%2F${locale}%2Fplaces%2Fdemo-cafe"`);
+    for (const id of ["f1", "f2"])
+      expect(html).toContain(
+        `href="/${locale}/takedown?page=%2F${locale}%2Fplaces%2Fdemo-cafe&amp;factId=${id}"`,
+      );
     expect(html).not.toContain(m.hide + "<");
   });
   it(`shows disagreeing records side by side with dates and no winner (${locale})`, () => {

@@ -30,6 +30,13 @@ export type PublicRegionProps = {
   frameOrigins: string[];
   sourceAdapters: RegionConfig["enabledSourceAdapters"];
   locales: RegionConfig["locales"];
+  facts?: {
+    vocabulary: Pick<
+      NonNullable<RegionConfig["factVocabulary"]>[number],
+      "key" | "labels" | "labelsReviewedBy"
+    >[];
+    maxAgeDays?: number;
+  };
   cautionVocabulary: RegionConfig["cautionVocabulary"];
   /** How near a place's pin "I'm here" passes. The phone works this out and sends only the place. */
   checkIn: Pick<RegionConfig["collection"], "checkInMetres" | "accuracyAllowanceMetres">;
@@ -162,6 +169,18 @@ export function publicRegionProps(region: RegionConfig, locale: Locale): PublicR
     sourceAdapters: region.enabledSourceAdapters,
     locales: region.locales,
     cautionVocabulary: region.cautionVocabulary,
+    ...(region.features.facts && region.factVocabulary
+      ? {
+          facts: {
+            vocabulary: region.factVocabulary.map(({ key, labels, labelsReviewedBy }) => ({
+              key,
+              labels,
+              labelsReviewedBy,
+            })),
+            maxAgeDays: region.factMaxAgeDays,
+          },
+        }
+      : {}),
     checkIn: {
       checkInMetres: region.collection.checkInMetres,
       accuracyAllowanceMetres: region.collection.accuracyAllowanceMetres,

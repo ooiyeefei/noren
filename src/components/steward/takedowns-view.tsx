@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import type { ApiFromModules } from "convex/server";
 import { api } from "../../../convex/_generated/api";
 import { PageContainer } from "@/components/layout/page-container";
 import { UnreviewedBadge } from "@/components/badges";
@@ -22,10 +21,6 @@ import {
 import { ageFlags, type TakedownFact, type TakedownRequest, type Windows } from "./takedowns-logic";
 import { StewardNav } from "./steward-home-view";
 
-// Use the runtime API proxy with local types until the wave's codegen runs.
-const factsApi = api as typeof api &
-  ApiFromModules<{ facts: typeof import("../../../convex/facts") }>;
-
 function HideFactButton({
   factId,
   reason,
@@ -36,7 +31,7 @@ function HideFactButton({
   locale: Locale;
 }) {
   const m = messagesFor(takedownsMessages, locale);
-  const hide = useMutation(factsApi.facts.hide);
+  const hide = useMutation(api.facts.hide);
   const [pending, setPending] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState<string>();
