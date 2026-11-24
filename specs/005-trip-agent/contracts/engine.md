@@ -188,6 +188,14 @@ Every op re-runs the engine with every stop it does not bear on in `keep`. "Open
 
 An op that cannot be done is reported in `unmet` with `what: "change"`, and the plan comes back as it was.
 
+The engine exports one function for this:
+
+```ts
+applyChange(request: TripRequest, plan: Plan, op: ChangeOp, world: World): { request: TripRequest; plan: Plan }
+```
+
+It takes the request and the plan as they are now and one op, and returns the plan after the op, with `moved` filled, and the request to send next time (`keep`, `avoid` and `pins` brought up to date). A refused op returns the plan given, with one more entry in `unmet`, and the request unchanged. Marking a stop done is not an op: the caller puts it in `keep` with `hold: "time"`. `planTrip` given a request that carries `ops` applies them in order through the same code.
+
 ## Invariants (each one is a test)
 
 1. **Real places only.** Every stop's `placeId` came from `World.candidates`, or it is one of the request's pins.
