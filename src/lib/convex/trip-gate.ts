@@ -47,3 +47,20 @@ export function tripPageRegion() {
   const { id, towns, roads, trip } = region;
   return { id, towns, roads, trip };
 }
+
+/**
+ * The shared trip page's own door. The page is read by the party with no account, so the only
+ * question is whether the trip switch is on at all: "off" is a real 404, "trial" and "open" both
+ * let a link be read. Whoever holds the link's code may read it; nothing here looks at a person.
+ */
+export function requireSharedTripDoor(): void {
+  if (getActiveRegion().features.trip === "off") notFound();
+}
+
+/** The part of a region file the shared page reads, by the region the link was made in. */
+export function sharedTripRegion(regionId: string) {
+  const region = getRegions().get(regionId);
+  if (!region) notFound();
+  const { defaultLocale, nameFallback, categories, roads, towns } = region;
+  return { defaultLocale, nameFallback, categories, roads, towns };
+}
