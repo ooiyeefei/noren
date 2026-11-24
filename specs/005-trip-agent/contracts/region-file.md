@@ -53,7 +53,7 @@ New, all optional:
   "trip": {
     "dayStart": "09:00", "dayEnd": "20:30",
     "minutesAtStop": { "restaurant": 60, "cafe": 45, "museum": 75, "attraction": 60, "shop": 30, "other": 45 },
-    "townSpeedKmh": 30, "detourFactor": 1.4, "walkLimitMetres": 800,
+    "townSpeedKmh": 30, "detourFactor": 1.4, "walkLimitMetres": 800, "roadPointReachMetres": 3000,
     "turnsPerDay": { "light": 2, "steady": 3, "full": 4 },
     "foodCategories": ["restaurant", "cafe"],
     "indoorCategories": ["museum", "gallery", "cafe", "restaurant", "shop", "music_shop"],

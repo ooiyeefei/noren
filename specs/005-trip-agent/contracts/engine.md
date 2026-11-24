@@ -58,7 +58,10 @@ type World = {
   region: RegionTripSettings;                    // roads, towns, calendar, trip numbers, fact list
   candidates(near: LatLng, withinMetres: number): Candidate[];
   seed: string;                                  // every draw is keyed from this text
+  today: string;                                 // YYYY-MM-DD in the region's time; the engine has no clock
 };
+
+type Anchor = { near: LatLng; withinMetres: number };
 
 type Candidate = {
   placeId: string; slug: string; category?: string; pin: LatLng;
@@ -101,7 +104,7 @@ type Plan = {
 };
 
 type Drive = { kind: "drive"; from: RoadPointId; to: RoadPointId; minutes: number; kilometres: number; estimated: true };
-type Rest  = { kind: "rest"; at: "HH:MM"; minutes: number; why: "stretch" | "after_lunch" | "need" };
+type Rest  = { kind: "rest"; at: "HH:MM"; minutes: number; why: "stretch" | "after_lunch" | "need" | "meal" };
 type Stop  = {
   kind: "stop"; slot: string; at: "HH:MM"; minutes: number;
   place: { placeId: string; slug: string } | { pinId: string };
@@ -122,6 +125,12 @@ type Stop  = {
 ```
 
 A stop never carries `verdict: "not_met"`: such a place is not offered. `unmet.detail` and `moved.why` are reason codes, never sentences; the page words them.
+
+## Where the engine looks for places
+
+`anchorsFor(request, region): Anchor[]` gives the spots the engine will ask `World.candidates` about, at most 12: each town on the route (its centre and `radiusMetres`), and each road point where a meal, a need or a rest may fall on a driving day (its pin and `trip.roadPointReachMetres`). The server loads the candidates for exactly these anchors before calling `planTrip`, and `planTrip` asks about no other spot. When a route would need more than 12, the towns come first and the road points nearest the meal times next.
+
+A meal slot with no place to eat within reach becomes a `Rest` with `why: "meal"`: the time is kept and the page says Noren holds no place to eat near there. A need with no place that serves it becomes a `Rest` with `why: "need"`.
 
 ## Slots
 
