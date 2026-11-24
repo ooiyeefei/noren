@@ -138,6 +138,24 @@
       "focus": true
     },
     {
+      "key": "market",
+      "labels": {
+        "ja": "市場",
+        "en": "Market"
+      },
+      "labelsReviewedBy": null,
+      "focus": true
+    },
+    {
+      "key": "worship",
+      "labels": {
+        "ja": "礼拝所",
+        "en": "Place of worship"
+      },
+      "labelsReviewedBy": null,
+      "focus": true
+    },
+    {
       "key": "other",
       "labels": {
         "ja": "その他",

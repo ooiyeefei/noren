@@ -44,3 +44,23 @@ What the differences are:
 - **Rest areas are directional** on the expressway. For Ulu Bernam (southbound; the northbound one is the Tanjung Malim lay-by 2 km on), Sungai Perak, Tapah, Gunung Semanggol, Sungai Bakap and Gurun the allowance is the shorter to either carriageway's rest area; Tikam Batu has one lay-by in OpenStreetMap, southbound according to research/12 (12 minutes to reach it going north).
 - **Seberang Perai** is Seberang Jaya (exit 163) with 10 minutes to Butterworth centre. George Town is the city centre, reached from Juru by the Penang Bridge (22 minutes, 22.5 km).
 - **Kuala Sepetang** hangs off Changkat Jering (exit 146) with 19 minutes, and **Taiping** off Taiping Utara (exit 148) with 15, so the two towns have separate points as the schema requires.
+
+## Categories on real data (T035)
+
+On 24 November 2026 the public Overpass endpoint returned 2,648 named nodes, ways and relations for the Ipoh box (7,500 m from centre to side) and 2,116 for Alor Setar (6,000 m). The importer query selected amenity, shop, craft, tourism and historic tags. The OSM snapshots were timestamped 08:49:02 and 08:51:03 UTC respectively. One Alor Setar POST returned HTTP 502. A subsequent GET of the same query succeeded. Both responses contained a complete elements array without a server remark. [Overpass API](https://overpass-api.de/api/interpreter)
+
+| Check | Ipoh | Alor Setar | Result |
+|---|---:|---:|---|
+| Parsed candidates with a pin inside the box | 2,645 | 2,115 | Ways and relations use their centre |
+| Kopitiam in a name or cuisine | 16 | 11 | Ipoh had 15 restaurants and one café. Alor Setar had four restaurants, four food courts and three fast-food places. The existing rules retain the mapped category |
+| Hawker in a name or cuisine | 2 | 0 | Ipoh had one restaurant and one food court, both classified as restaurant |
+| Mamak in a name or cuisine | 1 | 0 | Salaam Corner had restaurant and mamak cuisine, classified as restaurant |
+| Named places of worship | 197 | 115 | 193 and 115 moved from other to worship. Existing attraction and other specific mappings take precedence |
+| Named marketplaces | 33 | 7 | All moved from other to market. Three Ipoh names explicitly said “Wet Market” |
+| Focus category and passing the visitor filter | 1,112 | 641 | Before duplicate checks, using each OSM object's own brand tags |
+
+The mosque and temple check included Masjid Panglima Kinta and Loong Thow Ngam Temple. Both have the place-of-worship amenity. The map preserves a separately tagged attraction such as Ling Sen Tong Temple. A classification describes the mapped type and supplies no evidence about visitor access or provision for prayer.
+
+The Perak Ku Kong Chow Association in Ipoh has only a name and a viewpoint tag. It already maps to attraction. The city heritage plan lists the association building on the trail. The query also returned a vape shop with “Kongsi” in its name. A name-based clan-house rule would misclassify it, so the visitor filter continues to exclude it. No Alor Setar clan house was identified by this check. [OSM association listing](https://www.openstreetmap.org/node/6755503490) · [Ipoh heritage plan, page 27](https://stag.planmalaysia.gov.my/planmalaysia/resources/epublisiti/turun/rt_ipoh2035/Laporan%20Eksekutif%20RTMBI%202035_3%20NOV%202021.pdf)
+
+Market and place of worship are distinct visitor destinations in Malaysia's category list. The Overture taxonomy rules have fixture coverage for the corresponding terms. The measured counts above are OSM data only. © OpenStreetMap contributors, ODbL. [OSM attribution](https://www.openstreetmap.org/copyright)
