@@ -541,6 +541,7 @@ const DELETION_DECISIONS = {
   "storyPhoto.uploaderPersonId": "deleted",
   "postcard.senderPersonId": "deleted",
   "placeCheck.personId": "deleted",
+  "placeFact.personId": "deleted",
   "note.authorPersonId": "deleted",
   "source.addedBy": "hidden",
   "place.createdBy": "kept",
@@ -1149,6 +1150,32 @@ describe("people.deleteMine", () => {
   });
 
   describe("people.deletePerson, which an operator runs for someone else", () => {
+    it("deletes all of their practical facts across batches and keeps other members' reports", async () => {
+      const { b, member, other, placeId } = await world();
+      const otherFactId = await b.run(async (ctx) => {
+        const fact = {
+          placeId,
+          regionId: "nagasaki",
+          key: "steps_at_door",
+          value: "yes",
+          basis: "member",
+          day: "2026-11-24",
+          isMock: false,
+        } as const;
+        for (let i = 0; i < 43; i++) {
+          const status = (["live", "hidden", "removed"] as const)[i % 3]!;
+          await ctx.db.insert("placeFact", { ...fact, status, personId: member });
+        }
+        return ctx.db.insert("placeFact", { ...fact, status: "live", personId: other });
+      });
+
+      await b.t.mutation(internal.people.deletePerson, { personId: member });
+      await finish(b);
+      expect(await b.run((ctx) => ctx.db.query("placeFact").take(50))).toEqual([
+        expect.objectContaining({ _id: otherFactId, personId: other, status: "live" }),
+      ]);
+    });
+
     it("deletes an account its owner can't, keeps what depends on them, and leaves a record", async () => {
       const { b, leaving, member, placeId } = await world();
       await leaving.mutation(api.stories.add, { placeId, body: "A fictional story.", lang: "en" });

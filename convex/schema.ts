@@ -3,6 +3,7 @@ import { defineSchema } from "convex/server";
 import { collectionTables } from "./tables/collection";
 import { communityTables } from "./tables/community";
 import { connectorTables } from "./tables/connector";
+import { factTables } from "./tables/facts";
 import { interviewTables } from "./tables/interviews";
 import { placeTables } from "./tables/places";
 import { postcardTables } from "./tables/postcard";
@@ -19,4 +20,5 @@ export default defineSchema({
   ...voiceTables,
   ...connectorTables,
   ...postcardTables,
+  ...factTables,
 });

@@ -438,6 +438,15 @@ const DELETION_STEPS: readonly DeletionStep[] = [
     }
     return page;
   },
+  // All of the member's practical facts go, including reports already hidden or removed.
+  async (ctx, personId, paginationOpts) => {
+    const page = await ctx.db
+      .query("placeFact")
+      .withIndex("by_personId_and_placeId_and_key", (q) => q.eq("personId", personId))
+      .paginate(paginationOpts);
+    for (const fact of page.page) await ctx.db.delete("placeFact", fact._id);
+    return page;
+  },
 ];
 
 async function holdsInterviewOrOwnership(ctx: QueryCtx, personId: Id<"person">): Promise<boolean> {
