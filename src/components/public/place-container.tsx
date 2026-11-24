@@ -16,7 +16,15 @@ import type { Locale } from "@/lib/i18n";
 import { PublicQueryBoundary } from "./home-container";
 import { PublicLoading } from "./home-view";
 import { readLocation } from "@/lib/collection/location";
-import { PlaceView, pressedAfter, type PlaceCollection, type PressedFrom } from "./place-view";
+import {
+  PlaceView,
+  pressedAfter,
+  type PlaceCollection,
+  type PlaceFacts,
+  type PressedFrom,
+} from "./place-view";
+import type { ApiFromModules } from "convex/server";
+import type { FactLike, FactVocabularyItem } from "@/components/facts/fact-list";
 import { useShownAs } from "@/components/place/use-shown-as";
 import { useToday } from "./use-today";
 import { placeHeading, type PublicRegionProps } from "./mapping";
@@ -24,6 +32,13 @@ import { readPlaceTab, type PlaceTabState } from "@/lib/place/tabs";
 import { parseAnswers, starterText } from "@/lib/slip/question";
 
 const HOUR_MS = 60 * 60 * 1000;
+
+// `api.facts` is not in the generated types until codegen runs, so it is typed here, the way the
+// steward's takedown view does it.
+const factsApi = api as typeof api &
+  ApiFromModules<{ facts: typeof import("../../../convex/facts") }>;
+/** The region's fact list, when the page's region props carry one (set only while `features.facts` is on). */
+type RegionFacts = { facts?: { vocabulary: readonly FactVocabularyItem[]; maxAgeDays?: number } };
 
 /**
  * What the form shows above the textarea for `?answers=`. A story's question must be one of this
@@ -148,6 +163,14 @@ function PlaceQuery({
     api.storyPhotos.forPlace,
     photoLimits && place && isAuthenticated ? { placeId: place._id } : "skip",
   );
+  const regionFacts = (region as PublicRegionProps & RegionFacts).facts;
+  const placeFacts = useQuery(
+    factsApi.facts.forPlace,
+    regionFacts && place ? { placeId: place._id } : "skip",
+  );
+  const reportFact = useMutation(factsApi.facts.report);
+  const removeFact = useMutation(factsApi.facts.remove);
+  const hideFact = useMutation(factsApi.facts.hide);
   const [pressedFrom, setPressedFrom] = useState<PressedFrom>(null);
   // Said before the work is done, so the stamp arrives already pressing rather than flashing first.
   const pressing = async <T,>(from: NonNullable<PressedFrom>, work: () => Promise<T>) => {
@@ -255,6 +278,30 @@ function PlaceQuery({
           },
         }
       : undefined;
+  const facts: PlaceFacts | undefined =
+    place && regionFacts && regionFacts.vocabulary.length > 0
+      ? {
+          vocabulary: regionFacts.vocabulary,
+          maxAgeDays: regionFacts.maxAgeDays,
+          facts: placeFacts as readonly FactLike[] | undefined,
+          ...(person?.role === "steward"
+            ? { hide: (factId, reason) => hideFact({ factId: factId as Id<"placeFact">, reason }) }
+            : {}),
+          tick: {
+            signedIn: isLoading ? undefined : isAuthenticated,
+            shownAs,
+            mine: Object.fromEntries(
+              (placeFacts ?? []).flatMap((fact) =>
+                fact.basis === "member" && fact.addedByMe
+                  ? [[fact.key, { factId: fact._id, value: fact.value }]]
+                  : [],
+              ),
+            ),
+            report: (key, value) => reportFact({ placeId: place._id, key, value }),
+            remove: (factId) => removeFact({ factId: factId as Id<"placeFact"> }),
+          },
+        }
+      : undefined;
   return (
     <PlaceView
       locale={locale}
@@ -270,6 +317,7 @@ function PlaceQuery({
       mission={mission}
       collection={collection}
       stamp={stamp && { stampedAt: stamp.stampedAt, pressedFrom }}
+      facts={facts}
       initialTab={address.tab}
       initialWrite={address.write}
     />

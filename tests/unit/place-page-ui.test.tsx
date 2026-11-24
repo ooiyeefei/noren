@@ -230,3 +230,13 @@ it("includes the localised site footer after the main landmark, including missin
     }
   }
 });
+
+it("has no 'What people found here' section with the shipped region file (switch off, no fact list)", () => {
+  expect(region).not.toHaveProperty("facts");
+  for (const locale of ["ja", "en"] as const) {
+    const html = render(
+      <PlaceView locale={locale} region={region} place={place} page={page} sources={sources} />,
+    );
+    expect(html).not.toContain("facts-heading");
+  }
+});
