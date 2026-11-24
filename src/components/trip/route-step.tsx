@@ -106,7 +106,7 @@ export function RouteStep({
   const m = messagesFor(tripMessages, locale);
   const towns = roadTowns(region, locale);
   // A trip sleeps in a town, and starts and ends in a town or one of the region's endpoints. A
-  // junction or a rest area is not somewhere a family stays, so it is not offered; one already
+  // junction or a rest area is not somewhere a party stays, so it is not offered; one already
   // saved on the trip stays visible.
   const endpoints = new Set(region.roads?.endpoints);
   const placesFor = (current: string) => towns.filter((t) => t.town || t.id === current);
@@ -117,7 +117,7 @@ export function RouteStep({
   const [picks, setPicks] = useState<string[]>(trip.nights ?? []);
   const nightCount = trip.days - 1;
   // Towns to pass through are the region's towns, in the order the organiser builds. A junction or a
-  // rest area is not somewhere a family goes, so it is offered as a start or an end and never here.
+  // rest area is not somewhere a party stays, so it is offered as a start or an end and never here.
   const viaList = trip.via ?? [];
   const setViaList = (next: string[]) => onChange({ via: next.length > 0 ? next : undefined });
   const viaChoices = towns.filter(

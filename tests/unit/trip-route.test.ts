@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { anchorsFor, planTrip } from "@/lib/trip";
 import type { Candidate, Plan, Rest, TripRequest } from "@/lib/trip/types";
 import { checkPlan, legMinutes, observe, routeMinutes, type Fault } from "../fixtures/trip-check";
-import { OWNER_NIGHTS, guessedParty, ownerRoute, setParty, traveller } from "../fixtures/trip-parties";
+import { SAMPLE_NIGHTS, guessedParty, sampleRoute, setParty, traveller } from "../fixtures/trip-parties";
 import { PLACES, REGION, haversineMetres, world } from "../fixtures/trip-world";
 
 // Invariant 3 and the shape of the route (contracts/engine.md): the choices when a route cannot be
@@ -27,7 +27,7 @@ const ONE_DAY = {
   start: "kuala-lumpur",
   end: "alor-setar",
   days: 1,
-  startDate: "2026-12-20",
+  startDate: "2026-12-13",
   pins: [],
 };
 const adult = () => traveller("t1", "adult", { likes: ["food"] });
@@ -39,8 +39,8 @@ describe("the road table", () => {
     expect(minutes).toBeLessThan(360);
   });
 
-  it("measures the owner's five days", () => {
-    const legs = legMinutes(ownerRoute(setParty([adult()])));
+  it("measures the sample route's five days", () => {
+    const legs = legMinutes(sampleRoute(setParty([adult()])));
     expect(legs).toHaveLength(5);
     expect(legs[2]).toBe(0);
     expect(Math.max(...legs)).toBe(legs[0]);
@@ -104,8 +104,8 @@ describe("invariant 3: a limit that is Noren's guess", () => {
     expect(messages(faults)).toEqual([]);
   });
 
-  it("names only the days that are over: the owner's route has one", () => {
-    const { plan: result, faults } = plan(ownerRoute(guessedParty([adult()])));
+  it("names only the days that are over: the sample route has one", () => {
+    const { plan: result, faults } = plan(sampleRoute(guessedParty([adult()])));
     expect(result.days).toHaveLength(5);
     expect(result.unmet.filter((entry) => entry.what === "dayDrive").map((entry) => entry.day)).toEqual([1]);
     expect(messages(faults)).toEqual([]);
@@ -119,7 +119,7 @@ describe("nights chosen among the via towns", () => {
     start: "kuala-lumpur",
     end: "kuala-lumpur",
     days: 4,
-    startDate: "2026-12-20",
+    startDate: "2026-12-13",
     via,
     party: setParty([adult()], { limits: { stretchMinutes: 120, dayDriveMinutes: 420 } }),
     pins: [],
@@ -148,7 +148,7 @@ describe("nights chosen among the via towns", () => {
 });
 
 describe("a drive longer than the stretch limit", () => {
-  const request: TripRequest = ownerRoute(
+  const request: TripRequest = sampleRoute(
     setParty([adult()], { limits: { stretchMinutes: 90, dayDriveMinutes: 360 } }),
   );
 
@@ -165,7 +165,7 @@ describe("a drive longer than the stretch limit", () => {
   it("splits more when the limit is shorter", () => {
     const count = (stretch: number) => {
       const { plan: result, faults } = plan(
-        ownerRoute(setParty([adult()], { limits: { stretchMinutes: stretch, dayDriveMinutes: 360 } })),
+        sampleRoute(setParty([adult()], { limits: { stretchMinutes: stretch, dayDriveMinutes: 360 } })),
       );
       expect(messages(faults)).toEqual([]);
       return result.days[0]!.items.filter((item) => item.kind === "rest" || item.kind === "stop").length;
@@ -182,7 +182,7 @@ describe("the notes a day carries", () => {
       start: "kuala-lumpur",
       end: "kuala-lumpur",
       days: 1,
-      startDate: "2026-12-20",
+      startDate: "2026-12-13",
       via: ["alor-setar"],
       party: setParty([adult()], { limits: { stretchMinutes: 120, dayDriveMinutes: 700 } }),
       pins: [],
@@ -195,19 +195,24 @@ describe("the notes a day carries", () => {
   });
 
   it("a day in one town does not", () => {
-    const { plan: result } = plan(ownerRoute(setParty([adult()])));
+    const { plan: result } = plan(sampleRoute(setParty([adult()])));
     const stayDay = result.days[2]!;
     expect(stayDay.driveMinutes).toBe(0);
     expect(stayDay.notes).not.toContain("mostly_driving");
   });
 
-  it("the drive home on 24 December, an expected busy day, carries busy_travel_day; 20 December does not", () => {
-    const { plan: result } = plan(ownerRoute(setParty([adult()])));
-    expect(result.days[4]!.date).toBe("2026-12-24");
+  it("on a route that starts Monday 1 February 2027, day 5 (the eve of Chinese New Year, an expected busy day) carries busy_travel_day; day 1 does not", () => {
+    const { plan: result } = plan({ ...sampleRoute(setParty([adult()])), startDate: "2027-02-01" });
+    expect(result.days[4]!.date).toBe("2027-02-05");
     expect(result.days[4]!.notes).toContain("busy_travel_day");
     expect(result.days[0]!.notes).not.toContain("busy_travel_day");
-    // The busy day is not verified, and the page must say so; school holidays are.
+    // The busy day is not verified, and the page must say so.
     expect(result.days[4]!.calendar.some((entry) => entry.verified === false)).toBe(true);
+  });
+
+  it("every day of the sample route from 2026-12-13 carries a verified school-holiday calendar entry", () => {
+    const { plan: result } = plan(sampleRoute(setParty([adult()])));
+    expect(result.days[0]!.date).toBe("2026-12-13");
     for (const day of result.days) expect(day.calendar.some((entry) => entry.verified === true)).toBe(true);
   });
 
@@ -216,7 +221,7 @@ describe("the notes a day carries", () => {
     const withoutStories = PLACES.map((place) =>
       haversineMetres(georgeTown.center, place.pin) <= 20_000 ? { ...place, hasStory: false } : place,
     );
-    const request = ownerRoute(setParty([adult()]));
+    const request = sampleRoute(setParty([adult()]));
     const bare = plan(request, withoutStories);
     expect(messages(bare.faults)).toEqual([]);
     expect(bare.plan.days[2]!.notes).toContain("no_stories_in_town");
@@ -225,12 +230,12 @@ describe("the notes a day carries", () => {
 });
 
 describe("where the engine looks for places", () => {
-  const request = ownerRoute(setParty([adult()]));
+  const request = sampleRoute(setParty([adult()]));
 
   it("asks about each town of the route by its centre and radius", () => {
     const anchors = anchorsFor(request, REGION);
     expect(anchors.length).toBeLessThanOrEqual(12);
-    for (const night of new Set(OWNER_NIGHTS)) {
+    for (const night of new Set(SAMPLE_NIGHTS)) {
       const towns = REGION.towns!.filter((town) => town.onRoad === night);
       const found = towns.some((town) =>
         anchors.some(
@@ -263,7 +268,7 @@ describe("where the engine looks for places", () => {
       start: "kuala-lumpur",
       end: "alor-setar",
       days: 7,
-      startDate: "2026-12-20",
+      startDate: "2026-12-13",
       nights: ["tanjung-malim", "kampar", "ipoh", "taiping", "george-town", "sungai-petani"],
       party: setParty([adult()]),
       pins: [],

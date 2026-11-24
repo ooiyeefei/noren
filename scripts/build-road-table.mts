@@ -174,7 +174,7 @@ const MAIN_ROAD = [
   "alor-setar",
 ];
 
-/** Neighbours along the roads the family would drive: each step of the main road, and the Penang Bridge. */
+/** Neighbours along the roads a driver heading north would take: each step of the main road, and the Penang Bridge. */
 const NEIGHBOURS: [string, string][] = [
   ...MAIN_ROAD.slice(1).map((id, i): [string, string] => [MAIN_ROAD[i] ?? id, id]),
   ["juru", "george-town"],
@@ -224,7 +224,7 @@ async function getJson(path: string): Promise<EngineAnswer> {
 /**
  * Snap to the nearest road. A motorway is two carriageways, and a pin on the
  * wrong one makes the engine route through an exit and back; so a point is
- * snapped to the carriageway heading the way the family drives (bearing, in
+ * snapped to the carriageway heading the way a driver heading north goes (bearing, in
  * degrees clockwise from north, with 60 degrees either side).
  */
 async function snap(
@@ -297,7 +297,7 @@ async function main() {
       at = best!.j;
       chosen.set(p.id, best!.j.name);
     }
-    // A pin is a place on the carriageway itself (the road the family drives), except the two
+    // A pin is a place on the carriageway itself (the road a driver heading north takes), except the two
     // city centres, which are snapped to whatever street is there.
     const s = await snap(at, p.kind === "start" ? undefined : headingOf.get(p.id), p.kind !== "start");
     if (s.metres > 150) warnings.push(`${p.id}: nearest road is ${Math.round(s.metres)} m from the given spot (${s.name || "unnamed"})`);

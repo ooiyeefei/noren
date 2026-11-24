@@ -465,7 +465,7 @@ describe("the read-back", () => {
 describe("the list", () => {
   const trips = [
     trip({ id: "a", status: "finished", start: "ipoh", end: "taiping", days: 2 }),
-    trip({ id: "b", start: "kuala-lumpur", end: "george-town", days: 3, startDate: "2026-12-20" }),
+    trip({ id: "b", start: "kuala-lumpur", end: "george-town", days: 3, startDate: "2026-12-13" }),
     trip({ id: "c" }),
   ];
   const planned = {
@@ -1310,11 +1310,11 @@ describe("making a change on the phone", () => {
   });
 
   it("offers today's day, and says a trip is over once its last day has passed", () => {
-    const dated = { days: [{ ...fullPlan.days[0]!, date: "2026-12-20" }, { ...fullPlan.days[0]!, index: 2, date: "2026-12-21" }] } as Plan;
-    expect(dayForToday(dated, [], "2026-12-21")).toBe(2);
+    const dated = { days: [{ ...fullPlan.days[0]!, date: "2026-12-13" }, { ...fullPlan.days[0]!, index: 2, date: "2026-12-14" }] } as Plan;
+    expect(dayForToday(dated, [], "2026-12-14")).toBe(2);
     expect(dayForToday(dated, [], "2026-01-01")).toBe(1);
-    expect(lastDayPassed(dated, "2026-12-21")).toBe(false);
-    expect(lastDayPassed(dated, "2026-12-22")).toBe(true);
+    expect(lastDayPassed(dated, "2026-12-14")).toBe(false);
+    expect(lastDayPassed(dated, "2026-12-15")).toBe(true);
     expect(lastDayPassed(fullPlan, "2099-01-01")).toBe(false);
   });
 });
