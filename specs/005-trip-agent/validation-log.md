@@ -64,3 +64,46 @@ The mosque and temple check included Masjid Panglima Kinta and Loong Thow Ngam T
 The Perak Ku Kong Chow Association in Ipoh has only a name and a viewpoint tag. It already maps to attraction. The city heritage plan lists the association building on the trail. The query also returned a vape shop with “Kongsi” in its name. A name-based clan-house rule would misclassify it, so the visitor filter continues to exclude it. No Alor Setar clan house was identified by this check. [OSM association listing](https://www.openstreetmap.org/node/6755503490) · [Ipoh heritage plan, page 27](https://stag.planmalaysia.gov.my/planmalaysia/resources/epublisiti/turun/rt_ipoh2035/Laporan%20Eksekutif%20RTMBI%202035_3%20NOV%202021.pdf)
 
 Market and place of worship are distinct visitor destinations in Malaysia's category list. The Overture taxonomy rules have fixture coverage for the corresponding terms. The measured counts above are OSM data only. © OpenStreetMap contributors, ODbL. [OSM attribution](https://www.openstreetmap.org/copyright)
+
+## Build of 24 November 2026 (Stages 0 to 4, code only)
+
+Built by agents working side by side in separate worktrees, each on a written brief, with every merge reviewed and checked by the orchestrator. Nothing was pushed to GitHub and nothing was deployed to production. The code was pushed to the dev deployment (`brazen-gull-39`) only, with `REGIONS_PREVIEW=malaysia-west` set there.
+
+### Automated checks on the merged branch `trip-agent`
+
+- `pnpm test`: 255 test files, 5,446 tests, all passed (the baseline was 4,697).
+- `npx tsc --noEmit -p tsconfig.json` and `npx tsc -p convex/tsconfig.json`: no errors.
+- eslint: no errors.
+- `pnpm build`: passes with `features.trip` `"off"` and with it set to `"trial"`. The trip pages are marked as per-request pages, because they check the visitor before anything streams. The build and the dev server stop now and then with a notice that Next.js 16.4.3 has a security advisory; a second run continues. The upgrade is the owner's call and was not made.
+- The engine: 453 tests in ten files, written from the contract by a different agent from the one that wrote the engine. 100 plans (20 parties, five seeds) without a fault against invariants 1 to 5, 9 and 11; 110 turn tests; 53 pair tests; 29 change tests.
+- `trips.plan` on test data, worst case of 12 anchors with 400 places each: about 3 seconds. Candidates are read one anchor at a time and details in batches of 50, after the first measurement showed one query would pass Convex's limit on index ranges.
+
+### Looked at in a browser
+
+Signed-in pages cannot be opened on localhost (production sign-in keys are refused there), so the trip pages were looked at through a preview page with made-up data that is git-ignored and never deployed. Each was opened in English and Japanese at 390 by 844 and 1440 by 900, checked with axe (no finding left), and looked at by the agent that built it; the orchestrator looked at a sample of each set.
+
+- The map on dev data (9 places): opens on Nagasaki as before; dragging keeps the places; zoomed out it shows town markers that do not overlap; a town marker flies there; search finds a place outside the view; a place page opens by its slug; the heading and the name beside the logo follow the view.
+- The questions, the list of trips, the party page; the plan page with every kind of stop, guesses named, a route that cannot be driven, a gone place, no connection; the own-words box with suggestions and with the AI step failed; the change page before and after a change, a refused change, undo; the share controls; the shared page signed out; the place page's "What people found here" in eleven states and the takedown form for one fact.
+
+### Found by looking, and fixed
+
+- The map page crashed in a real browser with "Too many re-renders". The unit tests had mocked the query hook and could not see it. Fixed, with a test that renders the container with the real hook.
+- The production build refused the trip pages. Fixed as above.
+- Town markers overlapped when zoomed out; the heading said "Nagasaki's local places" over Ipoh. Both fixed.
+- The route step offered junctions as towns and lost the order of towns to pass through; with towns only, Kuala Lumpur could no longer start a trip. Fixed with `roads.endpoints` in the region file.
+- A must-have line overstated what Noren knows. Reworded.
+- A steward could add a place from another region to a Nagasaki collection panel. Fixed, with a test.
+
+### Not verified, and why
+
+- **Nothing was seen on the deployed site.** The door (a real 404 when off, and during a trial for anyone not on it), sign-in and return, and every signed-in page as it really renders wait for Stage 3 on production (T104, T106, T122).
+- **No plan was made against a live deployment.** `trips.plan`, `trips.interpret` with a real model, `trips.stops`, `tripShare` and voice input ran only in the local test backend. The dev deployment holds no Malaysian places.
+- **No Malaysian place was seeded anywhere** (T040). Convex printed "Your projects are above the Free plan limits" on the dev push, and T039 asks the owner to look at usage first. T041 (names in Chinese and Tamil on real places) waits on seeding.
+- **Nagasaki's map on production-sized data.** Dev has 9 places; production has about 3,600. The opening view reads four-character cells there and should show the same places, but that was not seen (T042, T044).
+- Japanese wording throughout is a first draft with no native review. The Malay notice is machine-drafted and unreviewed.
+
+### To settle before Malaysia is switched on (T043)
+
+- The category chips above the map and "Latest stories" still come from the home region when the map is looking at Malaysia. Malaysia's two extra categories (market, place of worship) have no chip.
+- The tick list of seventeen facts is long on a phone; grouping it needs a field in the region file.
+- Opening hours: the server returns none, so every stop reads "hours not known, check before you go".
