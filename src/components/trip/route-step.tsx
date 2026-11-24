@@ -15,7 +15,7 @@ export const quietButtonClass =
   "min-h-11 rounded-[10px] border border-kon px-4 text-kon hover:bg-kamenozoki focus-visible:ring-2 focus-visible:ring-ai";
 export const helpClass = "text-[14px] text-muted-foreground";
 
-export type RoadTown = { id: string; name: string };
+export type RoadTown = { id: string; name: string; /** A town the region file names, not only a road point. */ town: boolean };
 
 /**
  * The towns a route can use: each town the region file puts on a road, by name, once for each road
@@ -26,13 +26,14 @@ export type RoadTown = { id: string; name: string };
  */
 export function roadTowns(region: TripPageRegion, locale: Locale): RoadTown[] {
   const points = new Set(region.roads?.points.map((p) => p.id));
-  const byPoint = new Map<string, { id: string; name: string; exact: boolean }>();
+  const byPoint = new Map<string, { id: string; name: string; exact: boolean; town: boolean }>();
   for (const town of region.towns ?? []) {
     if (!town.onRoad || !points.has(town.onRoad)) continue;
     const name = town.names[locale] ?? Object.values(town.names)[0] ?? town.id;
     const exact = town.id === town.onRoad;
     const seen = byPoint.get(town.onRoad);
-    if (!seen || (exact && !seen.exact)) byPoint.set(town.onRoad, { id: town.onRoad, name, exact });
+    if (!seen || (exact && !seen.exact))
+      byPoint.set(town.onRoad, { id: town.onRoad, name, exact, town: true });
   }
   for (const point of region.roads?.points ?? []) {
     const id = point.id;
@@ -45,13 +46,13 @@ export function roadTowns(region: TripPageRegion, locale: Locale): RoadTown[] {
         .split("-")
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(" ");
-    byPoint.set(id, { id, name, exact: false });
+    byPoint.set(id, { id, name, exact: false, town: false });
   }
   // The road runs south to north in the file, so its order is the order a driver meets them.
   const order = region.roads?.points.map((p) => p.id) ?? [];
   return [...byPoint.values()]
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-    .map(({ id, name }) => ({ id, name }));
+    .map(({ id, name, town }) => ({ id, name, town }));
 }
 
 function TownSelect({
@@ -108,10 +109,26 @@ export function RouteStep({
   // Picks wait here until every night has a town, because the store keeps whole lists only.
   const [picks, setPicks] = useState<string[]>(trip.nights ?? []);
   const nightCount = trip.days - 1;
-  const via = new Set(trip.via ?? []);
-  const setVia = (id: string, on: boolean) => {
-    const next = towns.map((t) => t.id).filter((t) => (t === id ? on : via.has(t)));
-    onChange({ via: next.length > 0 ? next : undefined });
+  // Towns to pass through are the region's towns, in the order the organiser builds. A junction or a
+  // rest area is not somewhere a family goes, so it is offered as a start or an end and never here.
+  const viaList = trip.via ?? [];
+  const setViaList = (next: string[]) => onChange({ via: next.length > 0 ? next : undefined });
+  const viaChoices = towns.filter(
+    (t) => t.town && t.id !== trip.start && t.id !== trip.end && !viaList.includes(t.id),
+  );
+  const viaName = (id: string) => towns.find((t) => t.id === id)?.name ?? id;
+  const [viaPick, setViaPick] = useState("");
+  // A town that becomes the start or the end is no longer one to pass through.
+  const withoutVia = (town: string): Partial<StoredTrip> => {
+    if (!viaList.includes(town)) return {};
+    const rest = viaList.filter((t) => t !== town);
+    return { via: rest.length > 0 ? rest : undefined };
+  };
+  const moveVia = (index: number, by: -1 | 1) => {
+    const next = [...viaList];
+    const [moved] = next.splice(index, 1);
+    next.splice(index + by, 0, moved!);
+    setViaList(next);
   };
   const setNight = (index: number, value: string) => {
     const next = Array.from({ length: nightCount }, (_, i) =>
@@ -131,7 +148,7 @@ export function RouteStep({
         value={trip.start}
         towns={towns}
         none={m.townNone}
-        onChange={(start) => onChange({ start })}
+        onChange={(start) => onChange({ start, ...withoutVia(start) })}
       />
       <TownSelect
         id="trip-end"
@@ -139,28 +156,92 @@ export function RouteStep({
         value={trip.end}
         towns={towns}
         none={m.townNone}
-        onChange={(end) => onChange({ end })}
+        onChange={(end) => onChange({ end, ...withoutVia(end) })}
       />
-      <fieldset className="space-y-2">
+      <fieldset className="space-y-3">
         <legend className="font-bold">{m.viaLabel}</legend>
         <p className={helpClass}>{m.viaHelp}</p>
-        <ul className="flex flex-wrap gap-2">
-          {towns
-            .filter((t) => t.id !== trip.start && t.id !== trip.end)
-            .map((town) => (
-              <li key={town.id}>
-                <label className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4">
-                  <input
-                    type="checkbox"
-                    checked={via.has(town.id)}
-                    onChange={(event) => setVia(town.id, event.target.checked)}
-                    className="size-4"
-                  />
-                  {town.name}
-                </label>
-              </li>
-            ))}
-        </ul>
+        {viaList.length === 0 ? (
+          <p className={helpClass}>{m.viaEmpty}</p>
+        ) : (
+          <>
+            <ol className="space-y-2">
+              {viaList.map((id, index) => (
+                <li
+                  key={id}
+                  className="flex flex-wrap items-center gap-2 rounded-[10px] border border-line bg-white p-2"
+                >
+                  <span className="min-w-0 flex-1 break-words">
+                    <span aria-hidden="true" className="mr-2 font-bold">
+                      {index + 1}.
+                    </span>
+                    {viaName(id)}
+                  </span>
+                  <button
+                    type="button"
+                    className={`${quietButtonClass} min-w-11 px-3`}
+                    disabled={index === 0}
+                    onClick={() => moveVia(index, -1)}
+                  >
+                    <span aria-hidden="true">↑</span>
+                    <span className="sr-only">{format(m.viaUp, { town: viaName(id) })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${quietButtonClass} min-w-11 px-3`}
+                    disabled={index === viaList.length - 1}
+                    onClick={() => moveVia(index, 1)}
+                  >
+                    <span aria-hidden="true">↓</span>
+                    <span className="sr-only">{format(m.viaDown, { town: viaName(id) })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${quietButtonClass} min-w-11 px-3`}
+                    onClick={() => setViaList(viaList.filter((t) => t !== id))}
+                  >
+                    <span aria-hidden="true">✕</span>
+                    <span className="sr-only">{format(m.viaRemove, { town: viaName(id) })}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p className={helpClass}>{m.viaOrderNote}</p>
+          </>
+        )}
+        {viaChoices.length > 0 && viaList.length < 6 && (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <label htmlFor="trip-via-add" className="block">
+                {m.viaAdd}
+              </label>
+              <select
+                id="trip-via-add"
+                value={viaPick}
+                onChange={(event) => setViaPick(event.target.value)}
+                className={fieldClass}
+              >
+                <option value="">{m.viaAddNone}</option>
+                {viaChoices.map((town) => (
+                  <option key={town.id} value={town.id}>
+                    {town.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              className={quietButtonClass}
+              disabled={viaPick === ""}
+              onClick={() => {
+                setViaList([...viaList, viaPick]);
+                setViaPick("");
+              }}
+            >
+              {m.viaAddButton}
+            </button>
+          </div>
+        )}
       </fieldset>
       <div className="space-y-2">
         <label htmlFor="trip-days" className="block font-bold">
