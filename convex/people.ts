@@ -501,6 +501,12 @@ async function emptyPerson(ctx: MutationCtx, person: Doc<"person">): Promise<voi
     .withIndex("by_personId", (q) => q.eq("personId", person._id))
     .unique();
   if (collection !== null) await ctx.db.delete("personCollection", collection._id);
+  // A member can keep at most 50 private links. Withdraw them with the account.
+  const links = await ctx.db
+    .query("tripShare")
+    .withIndex("by_ownerPersonId", (q) => q.eq("ownerPersonId", person._id))
+    .take(50);
+  for (const link of links) await ctx.db.delete("tripShare", link._id);
   // A replace, so any profile field added later goes too unless it is listed here.
   await ctx.db.replace("person", person._id, {
     tokenIdentifier: deletedIdentity(person._id),

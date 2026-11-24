@@ -14,7 +14,7 @@ import {
 } from "../src/lib/trip/interpret";
 import { localDay } from "../src/lib/draw/time";
 import { getRegionConfig } from "../src/lib/region/registry";
-import { anchorsFor, planTrip, type Plan } from "../src/lib/trip";
+import { anchorsFor, planTrip, type Candidate, type Plan } from "../src/lib/trip";
 import { parseTripRequest } from "../src/lib/trip/request";
 import { internal } from "./_generated/api";
 import { action } from "./_generated/server";
@@ -52,7 +52,18 @@ export const plan = action({
     const now = Date.now();
     try {
       const anchors = anchorsFor(request, region);
-      const groups = await ctx.runQuery(trips.candidates, { regionId, anchors, now });
+      // Candidate lookups use one fact index range per place. Keep the reads for a long
+      // trip in separate transactions so several full anchors fit Convex's limits.
+      const groups: Candidate[][] = [];
+      for (let from = 0; from < anchors.length; from += 3) {
+        groups.push(
+          ...(await ctx.runQuery(trips.candidates, {
+            regionId,
+            anchors: anchors.slice(from, from + 3),
+            now,
+          })),
+        );
+      }
       const keyOf = ({ lat, lng }: { lat: number; lng: number }, metres: number) =>
         `${lat}:${lng}:${metres}`;
       const byAnchor = new Map(
@@ -67,12 +78,18 @@ export const plan = action({
         seed,
         today: localDay(now, region.collection.utcOffsetHours),
       });
+      const pins = new Map(request.pins.map((pin) => [pin.id, pin.placeId]));
+      for (const op of request.ops ?? []) {
+        if (op.op === "add_pin") pins.set(op.pin.id, op.pin.placeId);
+      }
       const placeIds = [
         ...new Set(
           plan.days.flatMap(({ items }) =>
-            items.flatMap((item) =>
-              item.kind === "stop" && "placeId" in item.place ? [item.place.placeId] : [],
-            ),
+            items.flatMap((item) => {
+              if (item.kind !== "stop") return [];
+              const id = "placeId" in item.place ? item.place.placeId : pins.get(item.place.pinId);
+              return id === undefined ? [] : [id];
+            }),
           ),
         ),
       ];

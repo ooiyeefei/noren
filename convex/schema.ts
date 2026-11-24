@@ -9,6 +9,7 @@ import { placeTables } from "./tables/places";
 import { postcardTables } from "./tables/postcard";
 import { storyFinderTables } from "./tables/storyFinder";
 import { storyPhotoTables } from "./tables/storyPhotos";
+import { tripTables } from "./tables/trip";
 
 export default defineSchema({
   ...placeTables,
@@ -21,4 +22,5 @@ export default defineSchema({
   ...connectorTables,
   ...postcardTables,
   ...factTables,
+  ...tripTables,
 });

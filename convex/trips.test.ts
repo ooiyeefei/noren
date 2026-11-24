@@ -9,7 +9,14 @@ import { getRegionConfig } from "../src/lib/region/registry";
 import * as engine from "../src/lib/trip";
 import { fillGuesses } from "../src/lib/trip/request";
 import type { TripRequest } from "../src/lib/trip/types";
-import { addClaim, addPerson, addPlace, newBackend, type Backend } from "../tests/convex/fixtures";
+import {
+  addClaim,
+  addPerson,
+  addPlace,
+  addSource,
+  newBackend,
+  type Backend,
+} from "../tests/convex/fixtures";
 import * as region from "./lib/region";
 import schema from "./schema";
 
@@ -222,13 +229,139 @@ describe("trip access and planning", () => {
         count: limit,
       }),
     );
-    await expect(b.as("member").action(actions.plan, input)).rejects.toMatchObject(
+    const change = { request: { ...input.request, ops: [{ op: "lighten", day: 1 }] } };
+    await expect(b.as("member").action(actions.plan, change)).rejects.toMatchObject(
       refusal("rate_limited"),
     );
     expect(await b.t.run((ctx) => ctx.db.query("rateLimit").take(10))).toEqual(counters);
     await expect(b.as("trial").action(actions.plan, input)).resolves.toMatchObject({
       seed: expect.any(String),
     });
+  });
+});
+
+describe("trips.stops", () => {
+  it("checks access before taking up to 84 places", async () => {
+    const b = await setup("trial");
+    const placeIds = Array<string>(85).fill("missing");
+    await expect(b.t.query(functions.trips.stops, { placeIds })).rejects.toMatchObject(
+      refusal("not_found"),
+    );
+    await expect(b.as("trial").query(functions.trips.stops, { placeIds })).rejects.toMatchObject(
+      refusal("invalid_input"),
+    );
+    await expect(
+      b.as("trial").query(functions.trips.stops, { placeIds: placeIds.slice(1) }),
+    ).resolves.toEqual(Array(84).fill(null));
+  });
+
+  it("draws current public quotes with credits, and resolves public check sources", async () => {
+    const b = await setup();
+    vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
+    const placeId = await addPlace(b, {
+      createdBy: b.member,
+      regionId: tripRegion.id,
+      visibility: "public",
+    });
+    const sourceId = await addSource(b, { placeId, addedBy: b.trial });
+    const takenDown = await addSource(b, { placeId, addedBy: b.trial });
+    const withdrawnWriter = await addPerson(b, "withdrawn", "user", { nameConfirmed: false });
+    const day = "2026-11-23";
+    const { live, factId, postFact } = await b.run(async (ctx) => {
+      const story = {
+        placeId,
+        authorPersonId: b.member,
+        body: "A member's words.",
+        lang: "en",
+        status: "live",
+        isMock: false,
+      } as const;
+      const live = await ctx.db.insert("story", story);
+      await ctx.db.insert("story", { ...story, body: "Hidden words.", status: "hidden" });
+      await ctx.db.insert("story", {
+        ...story,
+        authorPersonId: withdrawnWriter,
+        body: "Words without a confirmed name.",
+      });
+      const post = {
+        origin: "story_finder",
+        sharedAt: now,
+        excerpt: "The entrance was level.",
+        excerptLang: "en",
+        authorHandle: "a-visitor",
+      } as const;
+      await ctx.db.patch("source", sourceId, post);
+      await ctx.db.patch("source", takenDown, {
+        ...post,
+        excerpt: "Taken down.",
+        status: "hidden",
+      });
+      const fact = {
+        placeId,
+        regionId: tripRegion.id,
+        key: "level_entrance",
+        value: "yes",
+        day,
+        isMock: false,
+        status: "live",
+      } as const;
+      const factId = await ctx.db.insert("placeFact", {
+        ...fact,
+        basis: "member",
+        personId: b.member,
+      });
+      const postFact = await ctx.db.insert("placeFact", {
+        ...fact,
+        basis: "post",
+        sourceId,
+        quote: post.excerpt,
+      });
+      return { live, factId, postFact };
+    });
+    const read = async () =>
+      (await b.as("member").query(functions.trips.stops, { placeIds: [placeId] }))[0];
+    const before = await read();
+    expect(before?.quotes).toMatchObject([
+      {
+        kind: "story",
+        storyId: live,
+        text: "A member's words.",
+        authorName: "Test Person (member)",
+      },
+      {
+        kind: "post",
+        text: "The entrance was level.",
+        source: { _id: sourceId, authorHandle: "a-visitor" },
+      },
+    ]);
+    expect(before?.facts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          factId,
+          basis: "member",
+          day,
+          reporterName: "Test Person (member)",
+        }),
+        expect.objectContaining({
+          factId: postFact,
+          basis: "post",
+          day,
+          source: expect.objectContaining({
+            _id: sourceId,
+            url: expect.stringMatching(/^https:/),
+          }),
+          quote: "The entrance was level.",
+        }),
+      ]),
+    );
+    expect(await read()).toEqual(before);
+    await b.run(async (ctx) => {
+      await ctx.db.patch("person", b.member, { nameConfirmedAt: undefined });
+      await ctx.db.patch("source", sourceId, { status: "hidden" });
+    });
+    expect(await read()).toMatchObject({ quotes: [], facts: [{ factId }] });
+    await b.run((ctx) => ctx.db.patch("place", placeId, { visibility: "draft" }));
+    expect(await read()).toBeNull();
   });
 });
 
@@ -346,6 +479,90 @@ describe("trips.candidates", () => {
     await b.t.run((ctx) => ctx.db.patch("claim", id, { status: "owner_confirmed" }));
     expect(await read()).toMatchObject([[{ cautions: [] }]]);
   });
+
+  it("reads live member reports and skips hidden or removed reports", async () => {
+    const b = await setup();
+    vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
+    const placeId = await addCandidate(b, b.member);
+    const day = "2026-11-23";
+    const factId = await b.t.run(async (ctx) => {
+      const report = {
+        placeId,
+        regionId: tripRegion.id,
+        basis: "member",
+        personId: b.member,
+        value: "yes",
+        day,
+        isMock: false,
+      } as const;
+      for (const status of ["removed", "hidden"] as const) {
+        await ctx.db.insert("placeFact", { ...report, status, key: "steps_at_door" });
+      }
+      return ctx.db.insert("placeFact", { ...report, status: "live", key: "level_entrance" });
+    });
+    const result = await b.t.query(functions.trips.candidates, {
+      regionId: tripRegion.id,
+      anchors: [anchor],
+      now,
+    });
+    expect(result).toMatchObject([
+      [{ facts: [{ key: "level_entrance", value: "yes", basis: "member", day, factId }] }],
+    ]);
+  });
+
+  // The engine is delivered in a parallel lane. The placeholder returns no anchors.
+  it.runIf(engine.anchorsFor(request(), tripRegion).length > 0)(
+    "keeps steps out of a step-free plan and cites a level entrance",
+    async () => {
+      const b = await setup();
+      vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
+      vi.spyOn(Date, "now").mockReturnValue(now);
+      const ipoh = tripRegion.towns!.find(({ id }) => id === "ipoh")!.center;
+      const steps = await addCandidate(b, b.member, { pin: ipoh, story: true });
+      const level = await addCandidate(b, b.member, {
+        pin: { lat: ipoh.lat + 0.001, lng: ipoh.lng },
+        story: true,
+      });
+      const factId = await b.t.run(async (ctx) => {
+        const report = {
+          regionId: tripRegion.id,
+          basis: "member",
+          personId: b.member,
+          value: "yes",
+          day: "2026-11-23",
+          isMock: false,
+          status: "live",
+        } as const;
+        await ctx.db.insert("placeFact", { ...report, placeId: steps, key: "steps_at_door" });
+        return ctx.db.insert("placeFact", { ...report, placeId: level, key: "level_entrance" });
+      });
+
+      const result = await b.as("member").action(actions.plan, {
+        request: request(),
+        seed: "step-free-report",
+      });
+      const places = result.plan.days.flatMap(({ items }) =>
+        items.flatMap((item) =>
+          item.kind === "stop" && "placeId" in item.place
+            ? [{ id: item.place.placeId, checks: item.checks }]
+            : [],
+        ),
+      );
+      expect(places.map(({ id }) => id)).not.toContain(steps);
+      expect(places.find(({ id }) => id === level)?.checks).toContainEqual({
+        rule: "step-free",
+        verdict: "met",
+        restsOn: { kind: "member", factId },
+      });
+      expect(result.stops.find((stop) => stop?.placeId === level)?.facts).toContainEqual(
+        expect.objectContaining({
+          factId,
+          reporterName: "Test Person (member)",
+          day: "2026-11-23",
+        }),
+      );
+    },
+  );
 
   it("caps the number of anchors and each result group", async () => {
     const b = await setup();
