@@ -51,6 +51,7 @@ const hasMockFlag = [
   "person",
   "place",
   "placeCheck",
+  "placeFact",
   "source",
   "interview",
   "claim",
