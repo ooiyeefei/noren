@@ -83,6 +83,21 @@ it("refuses town and segment references to unknown road points", () => {
   ).toMatchObject([{ path: ["towns", 0, "onRoad"] }, { path: ["roads", "segments", 0, "from"] }]);
 });
 
+it("accepts road endpoints that name a point and refuses one that does not", () => {
+  const roads = {
+    points: [point("test-a"), point("test-b")],
+    segments: [{ from: "test-a", to: "test-b", minutes: 1, kilometres: 1, road: "Test" }],
+    source: roadSource,
+  };
+  expect(
+    areaRegionSchema.safeParse({ ...area, roads: { ...roads, endpoints: ["test-a"] } }).success,
+  ).toBe(true);
+  expect(
+    areaRegionSchema.safeParse({ ...area, roads: { ...roads, endpoints: ["test-missing"] } }).error
+      ?.issues,
+  ).toMatchObject([{ path: ["roads", "endpoints", 0] }]);
+});
+
 it("checks fact key uniqueness and translations", () => {
   expect(
     areaRegionSchema.safeParse({

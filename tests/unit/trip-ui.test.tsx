@@ -13,6 +13,19 @@ import type { Plan, Stop } from "@/lib/trip/types";
 import { TRIP_QUESTIONS } from "@/lib/trip/vocabulary";
 import { NewTripView, STEPS, type NewTripViewProps } from "@/components/trip/new-trip-container";
 import { PartyView, type PartyViewProps } from "@/components/trip/party-container";
+import {
+  ChangeView,
+  ChangeWords,
+  MovedList,
+  RefusedNotice,
+  opText,
+  type ChangeViewProps,
+} from "@/components/trip/change-view";
+import { commitChange, requestChange, dayForToday, lastDayPassed } from "@/components/trip/apply-change";
+import { ShareView, type ShareViewProps } from "@/components/trip/share-controls";
+import { directionsUrl } from "@/lib/geo/maps-link";
+import { driveMapsUrl } from "@/components/trip/shared-view";
+import { undoLastChange } from "@/lib/trip/storage";
 import { PartyStep, nextKey } from "@/components/trip/party-step";
 import { RouteStep, roadTowns } from "@/components/trip/route-step";
 import { RulesReadback, rulesByTag } from "@/components/trip/rules-readback";
@@ -771,7 +784,10 @@ describe("the plan page", () => {
     expect(html).toContain("No stairs: a member's report, Hana,");
     expect(html).toContain("November 2, 2026");
     expect(html).toContain("All food here is halal.");
-    expect(html).toContain("From Instagram");
+    // A visitor's post is credited as the place page credits it, never by platform.
+    expect(html).toContain("A visitor's own words, October 1, 2026");
+    expect(html).toContain("See their post");
+    expect(html).not.toContain("From Instagram");
     expect(html).toContain("the owner's word");
     expect(html).toContain("Somewhere quiet: not checked");
     expect(html).toContain("A toilet close by: not checked");
@@ -1017,5 +1033,409 @@ describe("the route's towns to pass through", () => {
     expect(tripMessages.en.rulesHelp).not.toMatch(/Places that do not meet these are left out/);
     expect(tripMessages.en.rulesHelp).toContain("not checked");
     expect(tripMessages.ja.rulesHelp).toContain("確かめていません");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Changing the plan and sharing it (T110 to T113, T119)
+
+const changeProps = (over: Partial<ChangeViewProps> = {}): ChangeViewProps => ({
+  locale: "en",
+  tripId: "tr1",
+  days: [
+    {
+      index: 1,
+      stops: [
+        { slot: "d1.open1", name: "Old Town Kopitiam", done: false },
+        { slot: "d1.open2", name: "Hill Garden", done: false },
+      ],
+    },
+    { index: 2, stops: [] },
+  ],
+  nightCount: 1,
+  towns: [{ id: "ipoh", name: "Ipoh" }],
+  travellers: [
+    { key: "t1", label: "Mum", hasLikes: true },
+    { key: "t2", label: "Aiman", hasLikes: false },
+  ],
+  today: 1,
+  busy: false,
+  offline: false,
+  canUndo: false,
+  onUndo: noop,
+  changes: [],
+  names: { who: (k) => k, stop: (s) => s, town: (t) => t },
+  onChange: noop,
+  ...over,
+});
+
+// "We're tired" is the lighten op, which only removes the day's last open stop: nothing "became" another place.
+const tired = (n: number) =>
+  ["Old Town Kopitiam", "Hill Garden", "Lake Park"].slice(0, n).map((was, i) => ({
+    slot: `d1.open${i + 1}`,
+    day: 1,
+    was,
+    why: "lightened",
+  }));
+
+describe("the change page", () => {
+  it("shows the quick buttons before any change, with Undo off and no changes listed", () => {
+    const html = render(<ChangeView {...changeProps()} />);
+    const t = text(html);
+    for (const label of ["Quieter", "Shorter walks", "We're tired", "It's raining", "More for Mum"]) {
+      expect(t).toContain(label);
+    }
+    // Only a traveller with likes can be given a turn.
+    expect(t).not.toContain("More for Aiman");
+    expect(t).toContain("No changes yet.");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Undo the last change/);
+    expect(t).toContain("Longer here");
+    expect(t).toContain("Move the night");
+  });
+
+  it("lists what moved after 'we're tired', each with its reason, and not what stayed", () => {
+    const html = text(
+      render(
+        <ChangeView
+          {...changeProps({
+            last: { kind: "applied", saidAs: "We're tired", moved: tired(3), unmet: [] },
+            canUndo: true,
+          })}
+        />,
+      ),
+    );
+    expect(html).toContain("What moved");
+    expect(html).toContain("Day 1: Old Town Kopitiam left the plan.");
+    expect(html).toContain("Lake Park left the plan.");
+    expect(html).not.toContain("became");
+    expect(html).toContain(tripMessages.en.reason_lightened);
+    expect(html).not.toContain("stayed");
+    expect(html).not.toContain("unchanged");
+  });
+
+  it("offers Undo after a change, and lists changes newest first", () => {
+    const html = render(
+      <ChangeView
+        {...changeProps({
+          canUndo: true,
+          changes: [
+            { at: 1_700_000_000_000, saidAs: "Quieter", moved: [] },
+            { at: 1_700_000_100_000, saidAs: "We're tired", moved: tired(1) },
+          ],
+        })}
+      />,
+    );
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Undo the last change/);
+    const t = text(html);
+    expect(t.indexOf("We're tired")).toBeLessThan(t.lastIndexOf("Quieter"));
+  });
+
+  it("names the rule and the choices of a refused change, and says the plan is as it was", () => {
+    const unmet = [
+      {
+        what: "change" as const,
+        day: 2,
+        slot: "d2.open1",
+        detail: "change_slot_held",
+        choices: [...TRIP_CHANGE_CHOICES],
+      },
+    ];
+    const html = text(render(<RefusedNotice locale="en" unmet={unmet} onDismiss={noop} />));
+    expect(html).toContain("That change could not be made");
+    expect(html).toContain("The plan on screen has not changed.");
+    expect(html).toContain(tripMessages.en.reason_change_slot_held);
+    expect(html).toContain("Keep the plan as it is");
+    expect(html).toContain("Choose a different change");
+    // The raw code is never shown.
+    expect(html).not.toContain("change_slot_held");
+  });
+
+  it("says Noren has no record of a quieter place, and never calls a place quiet", () => {
+    const html = text(
+      render(
+        <ChangeView
+          {...changeProps({
+            last: {
+              kind: "applied",
+              saidAs: "Quieter",
+              moved: [],
+              unmet: [
+                {
+                  what: "change",
+                  day: 1,
+                  slot: "d1.open1",
+                  detail: "no_quiet_place_in_reach",
+                  choices: [...TRIP_CHANGE_CHOICES],
+                },
+              ],
+            },
+          })}
+        />,
+      ),
+    );
+    expect(html).toContain("Noren has no record of a quieter place near there");
+    expect(html).not.toMatch(/\b(is|are) quiet\b/i);
+  });
+
+  it("words every kind of change in both languages", () => {
+    const names = { who: () => "Mum", stop: () => "Hill Garden", town: () => "Ipoh" };
+    const ops = [
+      { op: "lighten", day: 2 },
+      { op: "quieter" },
+      { op: "quieter", day: 1 },
+      { op: "shorter_walks" },
+      { op: "more_for", who: "t1" },
+      { op: "more_for", who: "t1", day: 2 },
+      { op: "skip", slot: "s" },
+      { op: "redraw", slot: "s" },
+      { op: "stay_longer", slot: "s", minutes: 30 },
+      { op: "move_night", night: 1, to: "ipoh" },
+      { op: "weather", day: 1, kind: "rain" },
+      { op: "weather", day: 1, kind: "heat" },
+    ] as const;
+    for (const op of ops) {
+      const en = opText("en", op as never, names);
+      const ja = opText("ja", op as never, names);
+      expect(en).not.toMatch(/\{|undefined/);
+      expect(ja).not.toMatch(/\{|undefined/);
+      expect(/[ぁ-んァ-ン一-龥]/.test(ja)).toBe(true);
+    }
+  });
+
+  it("shows a suggestion box that starts with the notice, and an AI label wording", () => {
+    const base = {
+      locale: "en" as const,
+      travellers: changeProps().travellers,
+      names: changeProps().names,
+      busy: false,
+      interpret: async () => ({ state: "plain" as const, proposals: [], questions: [], ops: [] }),
+      onApply: noop,
+      onNoticeSeen: noop,
+    };
+    const first = text(render(<ChangeWords {...base} noticeSeen={false} />));
+    expect(first).toContain(tripMessages.en.ownNoticeAi);
+    expect(first).not.toContain("What changed?");
+    const seen = text(render(<ChangeWords {...base} noticeSeen />));
+    expect(seen).toContain("What changed?");
+    expect(seen).toContain("Nothing changes until you say yes");
+    expect(seen).toContain("The buttons above always work");
+  });
+
+  it("says typing is not being read when the AI step fails, with the buttons still there", () => {
+    expect(tripMessages.en.typedFailed).toContain("Typing is not being read just now");
+    expect(tripMessages.ja.typedFailed).not.toMatch(/Typing/);
+    const html = text(render(<ChangeView {...changeProps({ words: <p>box</p> })} />));
+    expect(html).toContain("Quieter");
+  });
+
+  it("waits for a connection: the last plan reads, a change is held, and it says so", () => {
+    const html = render(<ChangeView {...changeProps({ offline: true })} />);
+    expect(text(html)).toContain("No connection");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Quieter/);
+  });
+
+  it("renders in Japanese without English labels, and has no accessibility fault in either language", () => {
+    const ja = render(<ChangeView {...changeProps({ locale: "ja", last: { kind: "applied", saidAs: "疲れました", moved: tired(2), unmet: [] } })} />);
+    const t = text(ja);
+    expect(t).toContain(tripMessages.ja.btnQuieter);
+    expect(t).not.toContain(tripMessages.en.btnQuieter);
+    for (const locale of ["en", "ja"] as const) {
+      const html = render(
+        <ChangeView
+          {...changeProps({
+            locale,
+            canUndo: true,
+            last: { kind: "applied", saidAs: "x", moved: tired(3), unmet: [] },
+            changes: [{ at: 1_700_000_000_000, saidAs: "x", moved: tired(1) }],
+          })}
+        />,
+      );
+      expect(accessibilityFaults(html)).toEqual([]);
+    }
+  });
+
+  it("marks a moved stop done in words of its own", () => {
+    const html = text(render(<MovedList locale="en" moved={[{ slot: "d1.open1", day: 1, now: "Hill Garden", why: "done" }]} />));
+    expect(html).toContain("You marked Hill Garden as done.");
+  });
+});
+
+describe("making a change on the phone", () => {
+  const stored = (): StoredTrip => {
+    const trip = {
+      ...blankTrip("tr1", "p1", region.id),
+      start: "kuala-lumpur",
+      end: "ipoh",
+      days: 1,
+      plan: { ...fullPlan, done: [], skipped: [] },
+      seed: "seed-1",
+      pins: [{ id: "pin1", day: 1, minutes: 60, pin: { lat: 4.5, lng: 101 }, label: "Hill" }],
+    } as StoredTrip;
+    return trip;
+  };
+  const party = { ...blankParty("p1"), travellers: [{ key: "t1", label: "Mum", ageBand: "adult" as const, rules: [], likes: ["history"], skips: [] }] };
+  const settings = region as never;
+
+  it("refuses without touching the plan, and applies with the plan before kept so Undo restores it exactly", async () => {
+    const trip = stored();
+    const refusal = await requestChange({
+      trip,
+      party,
+      settings,
+      ops: [{ op: "quieter" }],
+      plan: async () => ({
+        seed: "seed-1",
+        plan: { ...fullPlan, unmet: [{ what: "change", detail: "change_no_replacement", choices: ["keep_plan"] }] },
+      }),
+    });
+    expect(refusal.kind).toBe("refused");
+
+    const moved = [{ slot: "d1.open1", was: "a", now: "z", why: "drawn_quieter" }];
+    const next: Plan = {
+      ...fullPlan,
+      moved,
+      days: fullPlan.days.map((d) => ({
+        ...d,
+        items: d.items.map((i) => (i.kind === "stop" && i.slot === "d1.open1" ? { ...i, place: place("z") } : i)),
+      })),
+    };
+    const result = await requestChange({ trip, party, settings, ops: [{ op: "quieter" }], plan: async () => ({ seed: "seed-1", plan: next }) });
+    if (result.kind !== "applied") throw new Error("expected applied");
+    const data = commitChange({ version: 1, parties: [party], trips: [trip] }, "tr1", result, { saidAs: "Quieter", ops: [{ op: "quieter" }] });
+    const changed = data.trips[0]!;
+    expect(changed.changes.at(-1)).toMatchObject({ saidAs: "Quieter", moved });
+    expect(changed.previous?.plan.days).toEqual(trip.plan!.days);
+    expect(undoLastChange(changed).plan?.days).toEqual(trip.plan!.days);
+    expect(undoLastChange(changed).changes).toHaveLength(0);
+  });
+
+  it("offers today's day, and says a trip is over once its last day has passed", () => {
+    const dated = { days: [{ ...fullPlan.days[0]!, date: "2026-12-20" }, { ...fullPlan.days[0]!, index: 2, date: "2026-12-21" }] } as Plan;
+    expect(dayForToday(dated, [], "2026-12-21")).toBe(2);
+    expect(dayForToday(dated, [], "2026-01-01")).toBe(1);
+    expect(lastDayPassed(dated, "2026-12-21")).toBe(false);
+    expect(lastDayPassed(dated, "2026-12-22")).toBe(true);
+    expect(lastDayPassed(fullPlan, "2099-01-01")).toBe(false);
+  });
+});
+
+describe("sharing with the party", () => {
+  const share = (over: Partial<ShareViewProps> = {}): ShareViewProps => ({
+    locale: "en",
+    title: "Kuala Lumpur to Ipoh",
+    onTitle: noop,
+    busy: false,
+    online: true,
+    onMake: noop,
+    onUpdate: noop,
+    onCopy: noop,
+    onOff: noop,
+    ...over,
+  });
+
+  it("offers to make a link, says who can read it, and names no traveller", () => {
+    const html = text(render(<ShareView {...share()} />));
+    expect(html).toContain("Share with the party");
+    expect(html).toContain("Make a link");
+    expect(html).toContain("They need no account");
+    expect(html).toContain("Anyone who has the link can read it");
+  });
+
+  it("shows the link with copy, share again and switch off once it is made", () => {
+    const html = text(render(<ShareView {...share({ url: "https://noren.example/en/trip/shared/abc", message: "made" })} />));
+    expect(html).toContain("Copy the link");
+    expect(html).toContain("Share the new plan");
+    expect(html).toContain("The link stays the same");
+    expect(html).toContain("Switch the link off");
+    expect(html).toContain("Your link is ready");
+  });
+
+  it("says it is switched off, and waits when there is no connection", () => {
+    expect(text(render(<ShareView {...share({ message: "off" })} />))).toContain("Nobody can open it now");
+    const offline = render(<ShareView {...share({ online: false })} />);
+    expect(text(offline)).toContain("No connection");
+    expect(offline).toMatch(/<button[^>]*disabled=""[^>]*>Make a link/);
+  });
+
+  it("has no accessibility fault, and reads in Japanese", () => {
+    for (const locale of ["en", "ja"] as const) {
+      expect(accessibilityFaults(render(<ShareView {...share({ locale })} />))).toEqual([]);
+      expect(accessibilityFaults(render(<ShareView {...share({ locale, url: "https://x/y" })} />))).toEqual([]);
+    }
+    expect(text(render(<ShareView {...share({ locale: "ja" })} />))).toContain(tripMessages.ja.shareMake);
+  });
+
+  it("says the trip was not deleted when its link could not be switched off", () => {
+    const trip = { ...blankTrip("tr1", "p1", region.id), shareCode: "abcdefghjkmnpqrstuvwxyz2" } as StoredTrip;
+    const html = text(
+      render(
+        <PartyView
+          locale="en"
+          region={region}
+          trip={trip}
+          party={blankParty("p1")}
+          canKeep
+          confirming
+          deleted={false}
+          linkProblem
+          onTripChange={noop}
+          onPartyChange={noop}
+          onAskDelete={noop}
+          onCancelDelete={noop}
+          onDelete={noop}
+        />,
+      ),
+    );
+    expect(html).toContain("could not be switched off");
+    expect(html).toContain("the trip has not been deleted");
+  });
+});
+
+describe("what the pages share", () => {
+  it("builds every drive link in one place", () => {
+    const a = { lat: 3.1, lng: 101.6 };
+    const b = { lat: 4.6, lng: 101.1 };
+    expect(directionsUrl(a, b)).toBe(
+      "https://www.google.com/maps/dir/?api=1&origin=3.100000,101.600000&destination=4.600000,101.100000&travelmode=driving",
+    );
+    expect(directionsUrl(undefined, b)).not.toContain("origin=");
+    const points = region.roads!.points.filter((p) => p.pin);
+    const [from, to] = points;
+    expect(driveMapsUrl(region as never, from!.id, to!.id)).toBe(directionsUrl(from!.pin, to!.pin));
+  });
+
+  it("offers towns and the region's endpoints to start and end, towns only to sleep, and a junction nowhere", () => {
+    const html = render(
+      <RouteStep
+        locale="en"
+        region={region}
+        trip={{ ...blankTrip("t", "p", region.id), days: 3, nights: ["ipoh", "taiping"] } as StoredTrip}
+        onChange={noop}
+      />,
+    );
+    const select = (id: string) =>
+      html.match(new RegExp(`<select id="${id}".*?</select>`))?.[0] ?? "";
+    const values = (block: string) => [...block.matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
+    const towns = roadTowns(region, "en");
+    const places = towns.filter((x) => x.town).map((x) => x.id);
+    const endpoints = region.roads!.endpoints ?? [];
+    expect(endpoints).toContain("kuala-lumpur");
+    for (const end of ["trip-start", "trip-end"]) {
+      const offered = values(select(end));
+      expect(offered).toContain("kuala-lumpur");
+      for (const id of places) expect(offered).toContain(id);
+    }
+    for (const night of ["trip-night-1", "trip-night-2"]) {
+      const offered = values(select(night));
+      expect(offered).not.toContain("kuala-lumpur");
+      for (const id of places) expect(offered).toContain(id);
+    }
+    const junctions = towns.filter((x) => !x.town && !endpoints.includes(x.id)).map((x) => x.id);
+    expect(junctions.length).toBeGreaterThan(0);
+    for (const id of junctions) {
+      for (const block of ["trip-start", "trip-end", "trip-night-1"]) {
+        expect(values(select(block))).not.toContain(id);
+      }
+    }
   });
 });

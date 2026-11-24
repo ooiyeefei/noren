@@ -1,4 +1,5 @@
 import { Car } from "lucide-react";
+import { directionsUrl } from "@/lib/geo/maps-link";
 import { format, messagesFor, type Locale } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import type { Drive } from "@/lib/trip/types";
@@ -10,9 +11,7 @@ const point = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.
 
 /** Google Maps directions between two pins. Drives are estimates; the map has the live road. */
 export function directionsHref(from: PointInfo, to: PointInfo): string | undefined {
-  if (!to.pin) return undefined;
-  const origin = from.pin ? `&origin=${point(from.pin)}` : "";
-  return `https://www.google.com/maps/dir/?api=1${origin}&destination=${point(to.pin)}&travelmode=driving`;
+  return to.pin ? directionsUrl(from.pin, to.pin) : undefined;
 }
 
 /** Google Maps, showing one pin: for a stop. */

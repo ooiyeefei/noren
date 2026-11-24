@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useMutation } from "convex/react";
 import { useState } from "react";
 import { localePath, messagesFor, type Locale } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import { deleteTrip, type StoredParty, type StoredTrip } from "@/lib/trip/storage";
+import { api } from "../../../convex/_generated/api";
+import { linkAlreadyGone } from "./share-controls";
 import { PartyKeeps, PartyStep } from "./party-step";
 import { PurposeStep } from "./purpose-step";
 import { RouteStep, helpClass, quietButtonClass } from "./route-step";
@@ -20,6 +23,10 @@ export type PartyViewProps = {
   canKeep: boolean;
   confirming: boolean;
   deleted: boolean;
+  /** Deleting waits for the trip's private link to be switched off. */
+  deleting?: boolean;
+  /** The link could not be switched off, so the trip is still here. */
+  linkProblem?: boolean;
   onTripChange(patch: Partial<StoredTrip>): void;
   onPartyChange(patch: Partial<StoredParty>): void;
   onAskDelete(): void;
@@ -125,9 +132,15 @@ export function PartyView(props: PartyViewProps): React.JSX.Element {
             <p id="party-delete-ask" className="max-w-prose font-bold">
               {m.deleteConfirm}
             </p>
+            {props.linkProblem && (
+              <p role="alert" className="max-w-prose font-bold text-beni">
+                {m.deleteLinkProblem}
+              </p>
+            )}
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
+                disabled={props.deleting}
                 onClick={props.onDelete}
                 className="min-h-11 rounded-[10px] bg-beni px-4 font-bold text-white focus-visible:ring-2 focus-visible:ring-ai focus-visible:ring-offset-2"
               >
@@ -161,6 +174,9 @@ export function PartyContainer({
   const { data, update, canKeep } = useTrips();
   const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [linkProblem, setLinkProblem] = useState(false);
+  const removeLink = useMutation(api.tripShare.remove);
   const trip = data.trips.find((t) => t.id === id);
   const party = trip && data.parties.find((p) => p.id === trip.partyId);
   return (
@@ -172,14 +188,27 @@ export function PartyContainer({
       canKeep={canKeep}
       confirming={confirming}
       deleted={deleted}
+      deleting={deleting}
+      linkProblem={linkProblem}
       onTripChange={(patch) => update((d) => patchTrip(d, id, patch))}
       onPartyChange={(patch) => party && update((d) => patchParty(d, party.id, patch))}
       onAskDelete={() => setConfirming(true)}
       onCancelDelete={() => setConfirming(false)}
       onDelete={() => {
-        update((d) => deleteTrip(d, id));
-        setConfirming(false);
-        setDeleted(true);
+        const code = trip?.shareCode;
+        const finish = () => {
+          update((d) => deleteTrip(d, id));
+          setConfirming(false);
+          setDeleted(true);
+        };
+        if (!code) return finish();
+        // The private link is switched off before the trip leaves the phone (FR-337). If that
+        // cannot be done, the trip stays and the page says so: a link is never left behind quietly.
+        setDeleting(true);
+        setLinkProblem(false);
+        removeLink({ code })
+          .then(finish, (error: unknown) => (linkAlreadyGone(error) ? finish() : setLinkProblem(true)))
+          .finally(() => setDeleting(false));
       }}
     />
   );

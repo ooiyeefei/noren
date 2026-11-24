@@ -5,6 +5,7 @@ import { UnconfirmedBadge } from "@/components/badges";
 import { factDate } from "@/components/facts/fact-list";
 import { QuoteView } from "@/components/planner/quote-view";
 import { format, localePath, messagesFor, type Locale } from "@/lib/i18n";
+import { factMessages } from "@/lib/i18n/messages/facts";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import type { PlannerQuote } from "@/lib/planner/reply";
 import type { Stop } from "@/lib/trip/types";
@@ -104,11 +105,6 @@ export function whyLine(
   }
 }
 
-/** "instagram" as a reader would write it. */
-function platformName(platform: string): string {
-  return platform.charAt(0).toUpperCase() + platform.slice(1);
-}
-
 function slugWords(slug: string): string {
   return slug
     .split("-")
@@ -128,6 +124,7 @@ function Checks({
   info: StopInfo | undefined;
 }) {
   const m = messagesFor(tripMessages, locale);
+  const facts = messagesFor(factMessages, locale);
   const reasons = {
     no_record: m.reasonNoRecord,
     too_old: m.reasonTooOld,
@@ -182,20 +179,24 @@ function Checks({
                   {rests?.kind === "post" && (
                     <blockquote className="border-l-2 border-line pl-3 break-words">
                       {rests.quote}
+                      {/* Credited as the place page credits it: a visitor's own words, with their post. */}
                       <span className="block text-[14px] text-muted-foreground">
-                        {rests.link ? (
-                          <a
-                            href={rests.link}
-                            target="_blank"
-                            rel="noopener noreferrer nofollow"
-                            className="text-ai underline"
-                          >
-                            {format(m.checkedPostFrom, { platform: platformName(rests.platform) })}
-                          </a>
-                        ) : (
-                          format(m.checkedPostFrom, { platform: platformName(rests.platform) })
+                        {rests.day
+                          ? format(facts.visitorWords, { date: factDate(rests.day, locale) })
+                          : null}
+                        {rests.link && (
+                          <>
+                            {rests.day ? " · " : ""}
+                            <a
+                              href={rests.link}
+                              target="_blank"
+                              rel="noopener noreferrer nofollow"
+                              className="text-ai underline"
+                            >
+                              {facts.viewPost}
+                            </a>
+                          </>
                         )}
-                        {rests.day ? `, ${factDate(rests.day, locale)}` : ""}
                       </span>
                     </blockquote>
                   )}

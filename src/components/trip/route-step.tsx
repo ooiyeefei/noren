@@ -105,6 +105,13 @@ export function RouteStep({
 }): React.JSX.Element {
   const m = messagesFor(tripMessages, locale);
   const towns = roadTowns(region, locale);
+  // A trip sleeps in a town, and starts and ends in a town or one of the region's endpoints. A
+  // junction or a rest area is not somewhere a family stays, so it is not offered; one already
+  // saved on the trip stays visible.
+  const endpoints = new Set(region.roads?.endpoints);
+  const placesFor = (current: string) => towns.filter((t) => t.town || t.id === current);
+  const endsFor = (current: string) =>
+    towns.filter((t) => t.town || endpoints.has(t.id) || t.id === current);
   const [own, setOwn] = useState(trip.nights !== undefined);
   // Picks wait here until every night has a town, because the store keeps whole lists only.
   const [picks, setPicks] = useState<string[]>(trip.nights ?? []);
@@ -146,7 +153,7 @@ export function RouteStep({
         id="trip-start"
         label={m.startLabel}
         value={trip.start}
-        towns={towns}
+        towns={endsFor(trip.start)}
         none={m.townNone}
         onChange={(start) => onChange({ start, ...withoutVia(start) })}
       />
@@ -154,7 +161,7 @@ export function RouteStep({
         id="trip-end"
         label={m.endLabel}
         value={trip.end}
-        towns={towns}
+        towns={endsFor(trip.end)}
         none={m.townNone}
         onChange={(end) => onChange({ end, ...withoutVia(end) })}
       />
@@ -311,7 +318,7 @@ export function RouteStep({
                   id={`trip-night-${i + 1}`}
                   label={format(m.nightLabel, { n: i + 1 })}
                   value={picks[i] ?? ""}
-                  towns={towns}
+                  towns={placesFor(picks[i] ?? "")}
                   none={m.nightNoren}
                   onChange={(value) => setNight(i, value)}
                 />
