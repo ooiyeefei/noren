@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { anyApi, type ApiFromModules } from "convex/server";
 import { convexTest } from "convex-test";
 import { v, type GenericValidator } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import {
 import { internal, api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import * as region from "./lib/region";
 
 // The sign-in and role functions, called through the real `mutation` exports so the write gate in
 // convex/lib/gate.ts runs too. The mock backend does not prove the gate on a deployment: that
@@ -131,6 +133,7 @@ describe("people.current", () => {
       nameConfirmed: false,
       joinedAt: expect.any(Number),
       filmSeen: false,
+      trip: false,
     });
   });
   it("current reports a mock person as mock", async () => {
@@ -144,6 +147,7 @@ describe("people.current", () => {
       nameConfirmed: true,
       joinedAt: expect.any(Number),
       filmSeen: false,
+      trip: false,
     });
   });
 
@@ -1273,5 +1277,47 @@ describe("people.deleteMine", () => {
 
       expect(await b.t.query(api.stories.listForPlace, { placeId })).toHaveLength(1);
     });
+  });
+});
+
+const trialApi = anyApi as unknown as ApiFromModules<{ people: typeof import("./people") }>;
+
+describe("people.setTrial", () => {
+  it("audits changes, is idempotent and caps the list at eight", async () => {
+    const { t, signUp, auditFor } = backend();
+    const id = await signUp("aiko");
+    const set = (trial: string, on: boolean) =>
+      t.mutation(trialApi.people.setTrial, { clerkUserId: "aiko", trial, on });
+    await set("trip", true);
+    await set("trip", true);
+    for (let i = 1; i < 8; i++) await set(`trial-${i}`, true);
+    await expect(set("extra", true)).rejects.toMatchObject({ data: { code: "conflict" } });
+    expect((await t.run((ctx) => ctx.db.get("person", id)))?.trials).toHaveLength(8);
+    await set("trip", false);
+    await set("trip", false);
+    expect((await t.run((ctx) => ctx.db.get("person", id)))?.trials).not.toContain("trip");
+    const audit = await auditFor("person.set_trial");
+    expect(audit).toHaveLength(9);
+    expect(audit).toContainEqual(expect.objectContaining({
+      actorKind: "system", targetId: id, diff: { trial: "trip", on: false },
+    }));
+  });
+
+  it("shows trip access only to the callers allowed by the switch", async () => {
+    const { t, as, signUp } = backend();
+    await signUp("aiko");
+    await signUp("ben");
+    const trip = vi.spyOn(region, "tripSwitch");
+    try {
+      await t.mutation(trialApi.people.setTrial, { clerkUserId: "aiko", trial: "trip", on: true });
+      for (const mode of ["off", "trial", "open"] as const) {
+        trip.mockReturnValue(mode);
+        expect(await t.query(api.people.current, {})).toBeNull();
+        expect((await as("aiko").query(api.people.current, {}))?.trip).toBe(mode !== "off");
+        expect((await as("ben").query(api.people.current, {}))?.trip).toBe(mode === "open");
+      }
+    } finally {
+      trip.mockRestore();
+    }
   });
 });
