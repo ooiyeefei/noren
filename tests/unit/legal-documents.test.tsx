@@ -382,6 +382,8 @@ describe("the pages (T058)", () => {
           walk: false,
           thread: false,
           postcard: false,
+          trip: "off",
+          facts: false,
           ...features,
         };
       });
