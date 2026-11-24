@@ -20,6 +20,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { action } from "./_generated/server";
 import { appError } from "./lib/errors";
+import { isRegionOn } from "./lib/region";
 import { tripStopDetails, type TripStopDetails } from "./lib/tripStops";
 
 // Use the generated runtime references while the orchestrator owns post-wave codegen.
@@ -42,6 +43,7 @@ export const plan = action({
     const regionId = typeof input?.regionId === "string" ? input.regionId : "";
     const region = getRegionConfig(regionId);
     if (!region) throw appError("invalid_input", "invalid trip region");
+    if (!isRegionOn(regionId)) throw appError("not_found", "Not found");
     const parsed = parseTripRequest(input, region);
     if (!parsed.ok) throw appError("invalid_input", parsed.code);
     if (requestedSeed !== undefined && (requestedSeed.length === 0 || requestedSeed.length > 128)) {

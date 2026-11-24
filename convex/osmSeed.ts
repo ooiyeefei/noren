@@ -10,7 +10,7 @@ import { requireRole } from "./lib/auth";
 import { appError } from "./lib/errors";
 import { internalMutation, mutation } from "./lib/gate";
 import { withMock } from "./lib/mock";
-import { isInsideRegion, regionConfig } from "./lib/region";
+import { isRegionOn, isInsideRegion, regionConfig } from "./lib/region";
 import { requireSlugAvailableOutsideRegion, slugBase, uniqueSlug } from "./lib/slug";
 import { scriptValidator } from "./lib/validators";
 
@@ -129,7 +129,8 @@ async function hasExternalRef(ctx: QueryCtx, ref: string): Promise<boolean> {
 
 async function availableCandidate(ctx: QueryCtx, candidateId: Id<"seedOsmCandidate">) {
   const candidate = await ctx.db.get("seedOsmCandidate", candidateId);
-  if (!candidate) throw appError("not_found", "candidate not found");
+  if (!candidate || !isRegionOn(candidate.regionId))
+    throw appError("not_found", "candidate not found");
   if (candidate.confirmedPlaceId || candidate.dismissedAt !== undefined)
     throw appError("conflict", "candidate is already confirmed or dismissed");
   return candidate;
@@ -203,6 +204,7 @@ export const listCandidates = query({
   returns: paginationResultValidator(candidateView),
   handler: async (ctx, args) => {
     await requireRole(ctx, ["steward"]);
+    if (!isRegionOn(args.regionId)) return { page: [], isDone: true, continueCursor: "" };
     const region = regionConfig(args.regionId);
     const categoryKeys = region.categories?.map(({ key }) => key) ?? [];
     if (args.category !== undefined) checkCategory(args.regionId, args.category);

@@ -6,7 +6,7 @@ import { appError } from "./lib/errors";
 import { mutation } from "./lib/gate";
 import { isPublicRealPlace } from "./lib/publicPool";
 import { consumeRateLimit } from "./lib/rateLimit";
-import { enabledRegionIds, homeRegion, regionConfig, tripSwitch } from "./lib/region";
+import { enabledRegionIds, homeRegion, isRegionOn, regionConfig, tripSwitch } from "./lib/region";
 import { readTripStops, tripStopDetails, type TripStopDetails } from "./lib/tripStops";
 import { sharedTripDay } from "./tables/trip";
 import { requireTrip } from "./trips";
@@ -138,6 +138,7 @@ export const create = mutation({
       .withIndex("by_ownerPersonId", (q) => q.eq("ownerPersonId", person._id))
       .take(LINKS_KEPT + 1);
     const previous = kept.find((link) => link.deviceTripId === deviceTripId);
+    if (previous && !isRegionOn(previous.regionId)) throw appError("not_found", "Not found");
     if (previous === undefined && kept.length >= LINKS_KEPT)
       throw appError("conflict", "remove an old trip link before making another");
 
@@ -150,18 +151,22 @@ export const create = mutation({
     if (!limit.ok) throw appError("rate_limited", "too many trip links today");
 
     // A public stop identifies the area. A plan of only custom pins can use the sole trip area.
-    const enabled = new Set(enabledRegionIds());
-    const tripRegions = [...enabled].filter((id) => regionConfig(id).trip !== undefined);
-    let regionId =
-      previous?.regionId ?? (tripRegions.length === 1 ? tripRegions[0]! : homeRegion().id);
+    const tripRegions = enabledRegionIds().filter((id) => regionConfig(id).trip !== undefined);
+    let firstPublicRegion: string | undefined;
     for (const placeId of stopIds(days)) {
       const id = ctx.db.normalizeId("place", placeId);
       const place = id === null ? null : await ctx.db.get("place", id);
-      if (place && enabled.has(place.regionId) && isPublicRealPlace(place)) {
-        regionId = place.regionId;
-        break;
+      if (place && !isRegionOn(place.regionId)) throw appError("not_found", "Not found");
+      if (place && isPublicRealPlace(place) && firstPublicRegion === undefined) {
+        firstPublicRegion = place.regionId;
       }
     }
+
+    const regionId =
+      firstPublicRegion ??
+      previous?.regionId ??
+      (tripRegions.length === 1 ? tripRegions[0]! : homeRegion().id);
+    if (!isRegionOn(regionId)) throw appError("not_found", "Not found");
 
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newPostcardCode();
@@ -189,7 +194,7 @@ export const read = query({
   handler: async (ctx, { code }) => {
     if (tripSwitch() === "off" || !isPostcardCode(code)) return null;
     const link = await linkByCode(ctx, code);
-    if (!link) return null;
+    if (!link || !isRegionOn(link.regionId)) return null;
     const owner = await ctx.db.get("person", link.ownerPersonId);
     if (!owner || owner.tokenIdentifier === `deleted:${owner._id}`) return null;
     const stops = (await readTripStops(ctx, stopIds(link.days))).filter((stop) => stop !== null);
@@ -209,7 +214,8 @@ export const remove = mutation({
   handler: async (ctx, { code }) => {
     const person = await requireTrip(ctx);
     const link = isPostcardCode(code) ? await linkByCode(ctx, code) : null;
-    if (link?.ownerPersonId !== person._id) throw appError("not_found", "Not found");
+    if (link?.ownerPersonId !== person._id || !isRegionOn(link.regionId))
+      throw appError("not_found", "Not found");
     await ctx.db.delete("tripShare", link._id);
     return null;
   },

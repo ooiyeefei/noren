@@ -48,7 +48,10 @@ async function setup(options: { isMock?: boolean } = {}) {
   return { ...b, creator, other, steward, owner, user, create, audits };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 /** The region after its launch pack is complete, when real places may be public. */
 function openRegion() {
@@ -1342,8 +1345,6 @@ describe("places.backfillMapCell", () => {
 });
 
 describe("places map queries", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
   it("matches each precision, filters category, and deduplicates requested cells", async () => {
     const b = await setup();
     const options = { createdBy: b.creator, visibility: "public" as const };
@@ -1531,6 +1532,7 @@ it("refuses a member, OSM and Overture slug already used by a disabled region", 
 });
 
 it("keeps add-a-place in interface languages and accepts configured languages for existing names", async () => {
+  vi.stubEnv("REGIONS_PREVIEW", malaysiaWest.id);
   const b = await setup();
   const { lat, lng } = malaysiaWest.defaultCenter;
   const malay = { lang: "ms", script: "latin" as const, value: "Kafe Ujian" };

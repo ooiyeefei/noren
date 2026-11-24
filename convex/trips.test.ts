@@ -99,6 +99,7 @@ describe("trip access and planning", () => {
       }
       expect(await b.t.run((ctx) => ctx.db.query("rateLimit").take(10))).toEqual([]);
       if (mode === "trial") {
+        vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
         await expect(
           b.as("trial").action(actions.plan, { request: request() }),
         ).resolves.toMatchObject({ seed: expect.any(String) });
@@ -114,6 +115,7 @@ describe("trip access and planning", () => {
   });
 
   it("validates request sizes without echoing party data", async () => {
+    vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
     const b = await setup();
     const input = request();
     const bad = [
@@ -220,6 +222,7 @@ describe("trip access and planning", () => {
     ["minute", 30],
     ["day", 300],
   ] as const)("caps plans per %s and per person", async (window, limit) => {
+    vi.stubEnv("REGIONS_PREVIEW", tripRegion.id);
     const b = await setup();
     await b.t.run((ctx) =>
       ctx.db.insert("rateLimit", {
