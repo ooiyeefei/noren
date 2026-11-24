@@ -71,7 +71,7 @@ Built by agents working side by side in separate worktrees, each on a written br
 
 ### Automated checks on the merged branch `trip-agent`
 
-- `pnpm test`: 255 test files, 5,446 tests, all passed (the baseline was 4,697).
+- `pnpm test`: 255 test files, 5,452 tests, all passed (the baseline was 4,697).
 - `npx tsc --noEmit -p tsconfig.json` and `npx tsc -p convex/tsconfig.json`: no errors.
 - eslint: no errors.
 - `pnpm build`: passes with `features.trip` `"off"` and with it set to `"trial"`. The trip pages are marked as per-request pages, because they check the visitor before anything streams. The build and the dev server stop now and then with a notice that Next.js 16.4.3 has a security advisory; a second run continues. The upgrade is the owner's call and was not made.
@@ -93,6 +93,11 @@ Signed-in pages cannot be opened on localhost (production sign-in keys are refus
 - The route step offered junctions as towns and lost the order of towns to pass through; with towns only, Kuala Lumpur could no longer start a trip. Fixed with `roads.endpoints` in the region file.
 - A must-have line overstated what Noren knows. Reworded.
 - A steward could add a place from another region to a Nagasaki collection panel. Fixed, with a test.
+- The older map query, and about sixty other groups of public functions, took a region or a place from the caller without asking whether that region was switched on. Places seeded ahead of a region's notice could have been read or changed through them. One shared check now closes them all; the audit, function by function, is in [region-gate-audit.md](./region-gate-audit.md). Two items in the story finder's steward overview are left and written up there.
+
+### Last checks on the final code
+
+The map was opened in Chrome once more against the dev deployment at both sizes: it opens, shows its places, and zoomed out shows town markers (12 on a desktop screen, 8 on a phone after the ones that would overlap are left out), with no error in the console apart from sign-in messages that come from running on localhost. With the switches as shipped, `/en/trip`, `/en/trip/new` and a made-up shared link each answer 404.
 
 ### Not verified, and why
 
