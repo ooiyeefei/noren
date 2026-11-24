@@ -95,10 +95,12 @@ import type * as tables_postcard from "../tables/postcard.js";
 import type * as tables_storyFinder from "../tables/storyFinder.js";
 import type * as tables_storyPhotos from "../tables/storyPhotos.js";
 import type * as tables_storyVoice from "../tables/storyVoice.js";
+import type * as tables_trip from "../tables/trip.js";
 import type * as takedown from "../takedown.js";
 import type * as trail from "../trail.js";
 import type * as translationChecks from "../translationChecks.js";
 import type * as tripActions from "../tripActions.js";
+import type * as tripShare from "../tripShare.js";
 import type * as trips from "../trips.js";
 import type * as walk from "../walk.js";
 
@@ -196,10 +198,12 @@ declare const fullApi: ApiFromModules<{
   "tables/storyFinder": typeof tables_storyFinder;
   "tables/storyPhotos": typeof tables_storyPhotos;
   "tables/storyVoice": typeof tables_storyVoice;
+  "tables/trip": typeof tables_trip;
   takedown: typeof takedown;
   trail: typeof trail;
   translationChecks: typeof translationChecks;
   tripActions: typeof tripActions;
+  tripShare: typeof tripShare;
   trips: typeof trips;
   walk: typeof walk;
 }>;
