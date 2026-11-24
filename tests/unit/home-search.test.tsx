@@ -3,6 +3,7 @@ import { getFunctionName } from "convex/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HomeView } from "@/components/public/home-view";
 import { publicMessages } from "@/lib/i18n/messages/public";
+import { ConvexProvider } from "convex/react";
 import { HomeContainer } from "@/components/public/home-container";
 import { toHomeModel, publicRegionProps, type PlaceSummaryLike } from "@/components/public/mapping";
 import { getRegion } from "@/lib/region";
@@ -14,23 +15,37 @@ vi.mock("maplibre-gl", () => {
 
 const calls: { name: string; args: unknown }[] = [];
 const answers = new Map<string, unknown>();
-vi.mock("convex/react", () => ({
+// useQuery is answered from a table; useQueries is the real one, running on a fake client, because
+// the real hook is what looped in a browser when it was handed a new object on every render.
+vi.mock("convex/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("convex/react")>()),
   useQuery: (ref: never, args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
     calls.push({ name, args });
-    return answers.get(name);
+    // A new copy on every call, as Convex may hand back an equal answer as a new object.
+    const answer = answers.get(name);
+    return answer === undefined ? undefined : structuredClone(answer);
   },
-  useQueries: (queries: Record<string, { query: never; args: unknown }>) =>
-    Object.fromEntries(
-      Object.entries(queries).map(([key, { query, args }]) => {
-        const name = getFunctionName(query);
-        calls.push({ name, args });
-        return [key, answers.get(`${name}:${key}`)];
-      }),
-    ),
-  useConvex: vi.fn(),
 }));
+const client = {
+  watchQuery: (ref: never, args: { regionId: string }) => {
+    const name = getFunctionName(ref);
+    calls.push({ name, args });
+    return {
+      onUpdate: () => () => undefined,
+      localQueryResult: () => answers.get(`${name}:${args.regionId}`),
+      journal: () => undefined,
+    };
+  },
+} as unknown as React.ComponentProps<typeof ConvexProvider>["client"];
+function Page(props: Partial<React.ComponentProps<typeof HomeContainer>>) {
+  return (
+    <ConvexProvider client={client}>
+      <HomeContainer locale="en" region={region} regions={regions} {...props} />
+    </ConvexProvider>
+  );
+}
 
 const malaysia = publicRegionProps(getRegion("malaysia-west")!, "en");
 const regions = { [region.regionId]: region, [malaysia.regionId]: malaysia };
@@ -63,7 +78,14 @@ beforeEach(() => {
 });
 
 const names = (name: string) => calls.filter((call) => call.name === name);
-const home = () => render(<HomeContainer locale="en" region={region} regions={regions} />);
+const home = () => render(<Page />);
+
+it("settles when an answer arrives, even if Convex hands back an equal answer as a new object", () => {
+  // An answer takes one more render pass to absorb; this threw "Too many re-renders" in a browser.
+  expect(() => home()).not.toThrow();
+  expect(home()).toContain('href="/en/places/demo-cafe"');
+  expect(() => render(<Page initialSearch="demo" />)).not.toThrow();
+});
 
 it("makes no listForMap request while the search box is empty", () => {
   home();
@@ -84,9 +106,7 @@ it("names a place by its own region's rules, in the map list and on the markers"
 it("finds a place by name from every region that is on, outside the view, once the box has text", () => {
   answers.set(`places:listForMap:${region.regionId}`, [far]);
   answers.set(`places:listForMap:${malaysia.regionId}`, [ipoh]);
-  const html = render(
-    <HomeContainer locale="en" region={region} regions={regions} initialSearch="far" />,
-  );
+  const html = render(<Page initialSearch="far" />);
   // One request for each region that is on, and a place outside the view is listed and opens its page.
   // A render may run twice (the held places are set while rendering), so compare the distinct requests.
   const asked = [...new Set(names("places:listForMap").map((call) => JSON.stringify(call.args)))];
@@ -95,9 +115,7 @@ it("finds a place by name from every region that is on, outside the view, once t
     { regionId: malaysia.regionId },
   ]);
   expect(html).toContain('href="/en/places/far-away-shop"');
-  const other = render(
-    <HomeContainer locale="en" region={region} regions={regions} initialSearch="怡保" />,
-  );
+  const other = render(<Page initialSearch="怡保" />);
   expect(other).toContain('href="/en/places/ipoh-kopitiam"');
   expect(other).not.toContain("far-away-shop");
 });

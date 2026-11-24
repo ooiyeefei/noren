@@ -34,6 +34,16 @@ import { HomeView, PublicLoading } from "./home-view";
 import { toHomeModel, type PlaceSummaryLike, type PublicRegionProps } from "./mapping";
 import { useToday } from "./use-today";
 
+/**
+ * The same object for as long as the value is deeply equal. Convex may hand back an equal query
+ * result as a new object on a render; anything keyed on its identity would then run again.
+ */
+function useStable<T>(value: T): T {
+  const key = JSON.stringify(value) ?? "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is the value's content
+  return useMemo(() => value, [key]);
+}
+
 function subscribeGuide(onChange: () => void) {
   window.addEventListener("storage", onChange);
   window.addEventListener("noren:guide", onChange);
@@ -122,21 +132,30 @@ function HomeQuery({
     () => Object.keys(regions ?? { [region.regionId]: region }),
     [regions, region],
   );
-  const searched = useQueries(
-    searching
-      ? Object.fromEntries(
-          regionIds.map((id) => [id, { query: api.places.listForMap, args: { regionId: id } }]),
-        )
-      : {},
+  // useQueries resubscribes, and sets state while rendering, whenever the object it is given is a new
+  // one: a fresh object on every render is an endless loop. Keep it the same until its content changes.
+  const searchQueries = useMemo(
+    () =>
+      searching
+        ? Object.fromEntries(
+            regionIds.map((id) => [id, { query: api.places.listForMap, args: { regionId: id } }]),
+          )
+        : {},
+    [searching, regionIds],
   );
+  const searched = useStable(useQueries(searchQueries));
   const zoomedOut = view !== null && cells === null && !searching;
   const categoryKey = region.categories?.some((entry) => entry.key === category) ? category : "";
-  const answer = useQuery(
-    api.places.inCells,
-    cells ? { cells: cells.cells, ...(categoryKey ? { category: categoryKey } : {}) } : "skip",
+  const answer = useStable(
+    useQuery(
+      api.places.inCells,
+      cells ? { cells: cells.cells, ...(categoryKey ? { category: categoryKey } : {}) } : "skip",
+    ),
   );
   const coverage = useQuery(api.places.coverage, {});
   const [held, setHeld] = useState<ReadonlyMap<string, PlaceSummaryLike> | null>(null);
+  // An answer is taken in once: `answer` is the same object until its content changes (useStable),
+  // and the guard compares it with the last one taken in, so this settles after one extra render.
   const [absorbed, setAbsorbed] = useState<typeof answer>(undefined);
   if (answer !== undefined && answer !== absorbed && cells && bounds) {
     setAbsorbed(answer);
