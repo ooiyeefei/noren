@@ -9,6 +9,10 @@ import { getLocale } from "@/lib/i18n/server";
 // Dark behind features.trip in the region file: "off" is a 404 for everyone, "trial" a 404 for
 // anyone not on the trial. The trips themselves are on the phone, so nothing here reads them.
 
+// The door is checked for each visitor before anything streams, so a visitor who may not open
+// trips gets a real 404. That needs the request, so this page is not prerendered.
+export const instant = false;
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/trip">): Promise<Metadata> {
   const { lang } = await params;
   return {
