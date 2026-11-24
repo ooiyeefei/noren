@@ -390,6 +390,10 @@
     "points": [
       {
         "id": "kuala-lumpur",
+        "names": {
+          "en": "Kuala Lumpur",
+          "ja": "クアラルンプール"
+        },
         "pin": {
           "lat": 3.14774,
           "lng": 101.69501
@@ -398,6 +402,10 @@
       },
       {
         "id": "sungai-buloh",
+        "names": {
+          "en": "Sungai Buloh",
+          "ja": "スンガイ・ブロー"
+        },
         "pin": {
           "lat": 3.2067,
           "lng": 101.58272
@@ -406,6 +414,10 @@
       },
       {
         "id": "rawang",
+        "names": {
+          "en": "Rawang",
+          "ja": "ラワン"
+        },
         "pin": {
           "lat": 3.2927,
           "lng": 101.5481
@@ -414,6 +426,10 @@
       },
       {
         "id": "tanjung-malim",
+        "names": {
+          "en": "Tanjung Malim",
+          "ja": "タンジュンマリム"
+        },
         "pin": {
           "lat": 3.64641,
           "lng": 101.52981
@@ -422,6 +438,10 @@
       },
       {
         "id": "ulu-bernam-rest-area",
+        "names": {
+          "en": "Ulu Bernam rest area",
+          "ja": "ウル・ベルナム休憩所"
+        },
         "pin": {
           "lat": 3.66307,
           "lng": 101.51905
@@ -430,6 +450,10 @@
       },
       {
         "id": "slim-river",
+        "names": {
+          "en": "Slim River",
+          "ja": "スリム・リバー"
+        },
         "pin": {
           "lat": 3.84713,
           "lng": 101.39934
@@ -438,6 +462,10 @@
       },
       {
         "id": "tapah-rest-area",
+        "names": {
+          "en": "Tapah rest area",
+          "ja": "タパー休憩所"
+        },
         "pin": {
           "lat": 4.17901,
           "lng": 101.29029
@@ -446,6 +474,10 @@
       },
       {
         "id": "tapah",
+        "names": {
+          "en": "Tapah",
+          "ja": "タパー"
+        },
         "pin": {
           "lat": 4.2161,
           "lng": 101.27029
@@ -454,6 +486,10 @@
       },
       {
         "id": "kampar",
+        "names": {
+          "en": "Kampar",
+          "ja": "カンパル"
+        },
         "pin": {
           "lat": 4.33699,
           "lng": 101.23517
@@ -462,6 +498,10 @@
       },
       {
         "id": "gopeng",
+        "names": {
+          "en": "Gopeng",
+          "ja": "ゴペン"
+        },
         "pin": {
           "lat": 4.45071,
           "lng": 101.17112
@@ -470,6 +510,10 @@
       },
       {
         "id": "ipoh",
+        "names": {
+          "en": "Ipoh",
+          "ja": "イポー"
+        },
         "pin": {
           "lat": 4.66696,
           "lng": 101.07455
@@ -478,6 +522,10 @@
       },
       {
         "id": "sungai-perak-rest-area",
+        "names": {
+          "en": "Sungai Perak rest area",
+          "ja": "スンガイ・ペラ休憩所"
+        },
         "pin": {
           "lat": 4.71407,
           "lng": 100.94506
@@ -486,6 +534,10 @@
       },
       {
         "id": "kuala-kangsar",
+        "names": {
+          "en": "Kuala Kangsar",
+          "ja": "クアラカンサー"
+        },
         "pin": {
           "lat": 4.76439,
           "lng": 100.90219
@@ -494,6 +546,10 @@
       },
       {
         "id": "taiping",
+        "names": {
+          "en": "Taiping",
+          "ja": "タイピン"
+        },
         "pin": {
           "lat": 4.8942,
           "lng": 100.6658
@@ -502,6 +558,10 @@
       },
       {
         "id": "kuala-sepetang",
+        "names": {
+          "en": "Kuala Sepetang",
+          "ja": "クアラセペタン"
+        },
         "pin": {
           "lat": 4.78075,
           "lng": 100.71648
@@ -510,6 +570,10 @@
       },
       {
         "id": "gunung-semanggol-rest-area",
+        "names": {
+          "en": "Gunung Semanggol rest area",
+          "ja": "グヌン・スマンゴル休憩所"
+        },
         "pin": {
           "lat": 4.98304,
           "lng": 100.66647
@@ -518,6 +582,10 @@
       },
       {
         "id": "bandar-baharu",
+        "names": {
+          "en": "Bandar Baharu",
+          "ja": "バンダル・バハル"
+        },
         "pin": {
           "lat": 5.10588,
           "lng": 100.56078
@@ -526,6 +594,10 @@
       },
       {
         "id": "jawi",
+        "names": {
+          "en": "Jawi",
+          "ja": "ジャウィ"
+        },
         "pin": {
           "lat": 5.18509,
           "lng": 100.49799
@@ -534,6 +606,10 @@
       },
       {
         "id": "sungai-bakap-layby",
+        "names": {
+          "en": "Sungai Bakap lay-by",
+          "ja": "スンガイ・バカップ パーキング"
+        },
         "pin": {
           "lat": 5.22311,
           "lng": 100.48596
@@ -542,6 +618,10 @@
       },
       {
         "id": "juru",
+        "names": {
+          "en": "Juru",
+          "ja": "ジュル"
+        },
         "pin": {
           "lat": 5.33559,
           "lng": 100.43408
@@ -550,6 +630,10 @@
       },
       {
         "id": "seberang-perai",
+        "names": {
+          "en": "Seberang Perai",
+          "ja": "スブランプライ"
+        },
         "pin": {
           "lat": 5.3951,
           "lng": 100.406
@@ -558,6 +642,10 @@
       },
       {
         "id": "george-town",
+        "names": {
+          "en": "George Town",
+          "ja": "ジョージタウン"
+        },
         "pin": {
           "lat": 5.41412,
           "lng": 100.32886
@@ -566,6 +654,10 @@
       },
       {
         "id": "sungai-dua",
+        "names": {
+          "en": "Sungai Dua",
+          "ja": "スンガイ・ドゥア"
+        },
         "pin": {
           "lat": 5.4433,
           "lng": 100.41917
@@ -574,6 +666,10 @@
       },
       {
         "id": "tikam-batu-layby",
+        "names": {
+          "en": "Tikam Batu lay-by",
+          "ja": "ティカム・バトゥ パーキング"
+        },
         "pin": {
           "lat": 5.57412,
           "lng": 100.45326
@@ -582,6 +678,10 @@
       },
       {
         "id": "sungai-petani",
+        "names": {
+          "en": "Sungai Petani",
+          "ja": "スンガイプタニ"
+        },
         "pin": {
           "lat": 5.67179,
           "lng": 100.51474
@@ -590,6 +690,10 @@
       },
       {
         "id": "gurun-rest-area",
+        "names": {
+          "en": "Gurun rest area",
+          "ja": "グルン休憩所"
+        },
         "pin": {
           "lat": 5.83301,
           "lng": 100.48771
@@ -598,6 +702,10 @@
       },
       {
         "id": "alor-setar",
+        "names": {
+          "en": "Alor Setar",
+          "ja": "アロースター"
+        },
         "pin": {
           "lat": 6.1328,
           "lng": 100.39769

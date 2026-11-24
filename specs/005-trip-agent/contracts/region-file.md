@@ -28,7 +28,7 @@ New, all optional:
       "state": "kedah", "onRoad": "alor-setar" }
   ],
   "roads": {
-    "points": [ { "id": "ipoh", "pin": { "lat": 4.60, "lng": 101.08 }, "offRoadMinutes": 12 } ],
+    "points": [ { "id": "ipoh", "names": { "en": "Ipoh", "ja": "イポー" }, "pin": { "lat": 4.60, "lng": 101.08 }, "offRoadMinutes": 12 } ],
     "segments": [ { "from": "ipoh", "to": "kuala-kangsar", "minutes": 35, "kilometres": 48, "road": "E1" } ],
     "source": { "text": "Built from OpenStreetMap road data", "builtOn": "2026-11-25", "licence": "ODbL-1.0" }
   },
