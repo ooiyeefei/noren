@@ -14,7 +14,7 @@ export const ASSIGNABLE_ROLES = [
  * readable by signed-in people; nothing sets it in the product now.
  */
 export const VISIBILITIES = ["draft", "demo_public", "pilot", "public"] as const;
-export const SCRIPTS = ["kanji", "kana", "romaji", "latin"] as const;
+export const SCRIPTS = ["kanji", "kana", "romaji", "latin", "hanzi", "tamil"] as const;
 
 /**
  * `landmark` is a legacy label that grants nothing: it never makes a place public, and a place is a business
