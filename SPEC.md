@@ -29,7 +29,7 @@ Constraint: the Sea x OpenAI Codex Hackathon (Malaysia, 2026-12-05) requires all
 2. **Real data only.** Seeds are real places confirmed by a human. Anything made for demos or video belongs to an explicitly labelled mock user (`user.is_mock = true`), shows a visible "Demo" badge, and is excluded from all stats.
 3. **The human pin is the truth.** Provider coordinates and names are suggestions with provenance, never authoritative.
 4. **Link out, don't copy.** We store URL, platform, author link and a human note. We render live via the platform's own embed with attribution adjacent, and hide the entry when the original disappears.
-5. **AI is an editor on consented text only.** Inputs: owner transcripts with a consent record, text a contributor typed, and openly licensed text (e.g. Wikipedia, attributed). Never platform content. Every sentence on a blended page cites claim IDs; a sentence with no claim ID is rejected; failures go to human review.
+5. **AI is an editor on permitted text only (Principle V).** Inputs: owner transcripts with a consent record, text a contributor typed, and openly licensed text (e.g. Wikipedia, attributed). Never platform content. Every sentence on a blended page cites claim IDs; a sentence with no claim ID is rejected; failures go to human review.
 6. **The original language is canonical.** Japanese stays the source of truth. Translations are labelled "machine translation" until a human confirms them.
 7. **Region is configuration.** Languages, map, adapters, legal fields and keys live in the region config.
 8. **Open source from day one.** No credentials in the repo; every deployment brings its own keys; data under different licences lives in separate tables.
