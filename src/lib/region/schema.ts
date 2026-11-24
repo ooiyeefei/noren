@@ -29,6 +29,8 @@ const roads = z.strictObject({
     .array(
       z.strictObject({
         id: areaId,
+        /** What the point is called on screen. A town's point may leave it to the town's own names. */
+        names: localised.optional(),
         pin,
         offRoadMinutes: z.number().nonnegative(),
       }),
