@@ -65,7 +65,7 @@ Cell values are short. "unv." means unverified (no primary page opened). "n/s" m
 - Magazine post (https://roadtrippers.com/magazine/whats-the-best-ai-trip-planner/, vendor claim): Autopilot asks "vehicle, budget, travel dates, who is traveling, and where you want to eat and stay". Itinerary in under two minutes. It claims other AI planners "often rely on generic internet searches".
 - App Store (https://apps.apple.com/us/app/-/id944060491): "USA and Canada" only. 4.6 from about 62K ratings. Navigation complaints (Nov 2025): "trip plans were discarded once navigation started", missed a freeway closure. Free tier cut to three stops. Version 5.29 reworked Autopilot to find stops along the route.
 - Product Hunt reviewer (via search snippet, UNVERIFIED): after upgrade, "The places suggested do not correspond to my interests."
-- Why it matters here: Roadtrippers is the nearest product to the owner's trip type, and it does not cover Malaysia.
+- Why it matters here: Roadtrippers is the nearest product to this trip type, and it does not cover Malaysia.
 
 ### Google: Maps (Ask Maps), AI Mode, Gemini
 - Google blog, 12 March 2026 (https://blog.google/products-and-platforms/products/maps/ask-maps-immersive-navigation/): Ask Maps answers questions with a custom map, builds itineraries from 300M places, uses "reviews from a community of over 500 million contributors". Uses your saved and searched places: it "already knows you like vegan restaurants". Launched in the US and India.
@@ -131,15 +131,15 @@ Honest reading: no product opened in this session personalises by member. Some c
 | Need | Closest thing found | Evidence | Gap |
 |---|---|---|---|
 | "Family" as a label | Trip.com style "families"; Tripadvisor "who is travelling"; Roadtrippers "who is traveling" | Primary pages | A tag. Ages, nap, stairs are not asked |
-| Merged preferences from several people | Mindtrip group chat "merges each traveller's preferences" | PhocusWire via search snippet (primary not opened) | How conflicts resolve is unknown. The best candidate against the owner's thesis, but unverified |
+| Merged preferences from several people | Mindtrip group chat "merges each traveller's preferences" | PhocusWire via search snippet (primary not opened) | How conflicts resolve is unknown. The best candidate against the thesis, but unverified |
 | Group chat with an AI in it | Expedia Romie in a group text | Expedia release 2024 via search; Skift example (child likes dinosaurs) | Alpha in 2024; 2026 status unknown |
 | Shared editing | Wanderlog, Mindtrip | App Store listings | Edits only. No voting or split-day logic seen |
 | One member's diet or allergy | ChatGPT agent applied a shellfish allergy | NN/G test | It defaulted to the user, since the allergy holder was never specified. One task |
 | Accessibility | Booking.com planned per-traveller review summaries (wheelchair, parking); Wheel the World | Booking release 2024; search snippet | Not a trip planner for mixed groups |
 | Memory from your history | Google Maps (saved and searched places), Agoda, Mindtrip | Google blog; Agoda release; App Store | Personal history, not today's party |
-| Trip purpose (family reunion, parents' anniversary, pilgrimage) | Not found on any page read | n/a | Nobody visibly asks |
+| Trip purpose (a reunion, an anniversary, a pilgrimage) | Not found on any page read | n/a | Nobody visibly asks |
 
-The thesis stands on what could be read, in a narrower form than "nobody personalises by member". Mindtrip does hold a persona per account holder and merges the personas in a group chat (see the reviewer's follow-up under Mindtrip). The gap that remains on the evidence: travellers without an account, hard rules kept apart from tastes, a visible answer to "whose stop is this", an honest "could not check", and the trip's purpose. Still the first thing to test by hand, with a free account and a made-up mixed family, before building. It was not done here because of the no-sign-up rule.
+The thesis stands on what could be read, in a narrower form than "nobody personalises by member". Mindtrip does hold a persona per account holder and merges the personas in a group chat (see the reviewer's follow-up under Mindtrip). The gap that remains on the evidence: travellers without an account, hard rules kept apart from tastes, a visible answer to "whose stop is this", an honest "could not check", and the trip's purpose. Still the first thing to test by hand, with a free account and a made-up mixed party, before building. It was not done here because of the no-sign-up rule.
 
 Also note: "family-friendly" is not wrong everywhere. Booking.com's own example of review summaries tailored to wheelchair access shows the biggest platforms plan to handle needs through review summaries, not through a traveller profile.
 
@@ -169,7 +169,7 @@ Also note: "family-friendly" is not wrong everywhere. Booking.com's own example 
 - Traveloka, Grab, Tourism Malaysia's own planner apps.
 - Phocuswright, IATA, eMarketer survey primaries; the "90% of ChatGPT itineraries wrong" test method.
 - Whether Odessia was shut down.
-- How any product actually behaves with a mixed-needs family (no product was used).
+- How any product actually behaves with a mixed-needs party (no product was used).
 
 ## Sources (read 2026-11-23 unless marked as search result only)
 

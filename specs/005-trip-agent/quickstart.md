@@ -10,7 +10,7 @@ npx eslint --no-warn-ignored --ignore-pattern '.scratch/**' --ignore-pattern '.w
 pnpm build
 ```
 
-Signed-in pages can only be seen on the deployed site, because production Clerk keys are refused on localhost. The trial flag is how the owner sees them first. Run any end-to-end check against production with `--workers=2`.
+Signed-in pages can only be seen on the deployed site, because production Clerk keys are refused on localhost. The region switch is how they are seen first. Run any end-to-end check against production with `--workers=2`.
 
 ## Stage 1: one map, more coverage
 
@@ -53,7 +53,7 @@ All in `tests/unit/trip-*.test.ts`, with the 20 parties in `tests/fixtures/trip-
 | Checks (FR-341 to FR-348) | A member's "steps at the door" removes the place for a step-free traveller; two reports that disagree remove it; a 14-month-old report makes it not known; a listing note changes nothing |
 | Nothing ranked (invariant 11) | The engine's inputs hold no rating, count of stories or popularity field, enforced by its types and by a test that such a field on a candidate is ignored |
 
-## Stage 3: the trial, in the owner's hands by 13 December
+## Stage 3: the planner
 
 ### Automated checks
 
@@ -67,15 +67,15 @@ All in `tests/unit/trip-*.test.ts`, with the 20 parties in `tests/fixtures/trip-
 | Device storage | `tests/unit/trip-storage.test.ts` | A bad entry is dropped by itself; caps hold; there is no field for a name, a birth date or free text about a traveller |
 | Pages | `tests/unit/trip-ui.test.tsx`, axe | Every stop shows whose it is, what was checked and what was not; no count of turns appears anywhere; no accessibility fault |
 
-### By hand, on production with the trial flag (the owner)
+### By hand, on production (the owner)
 
-1. Plan the real trip: Kuala Lumpur, Alor Setar, Penang, Ipoh, Kuala Lumpur, 20 to 24 December. Skip every question. A plan appears within two minutes and says it knows nothing about the party (SC-301).
-2. Add the real family. Read the hard rules back. Plan again within ten minutes of starting.
+1. Plan the sample route: Kuala Lumpur, Alor Setar, George Town, Ipoh, Kuala Lumpur, five days from Sunday 13 December 2026. Skip every question. A plan appears within two minutes and says it knows nothing about the party (SC-301).
+2. Add a made-up party. Read the hard rules back. Plan again within ten minutes of starting.
 3. Check day 1. Either the drive north is split with rests inside the limit, or Noren says it cannot be done and offers choices.
 4. On three stops, read who each is for, the quotes or "Nobody has written here yet", and the not-checked list.
 5. Press "Draw another" on one stop. Only that stop changes.
 6. At a real place, tick what you found. See it on the place's page with your name and the day, and in the next plan's checks.
-7. On a second account without the flag, every trip address is "not found".
+7. With `features.trip` off, every trip address is "not found".
 
 ## Stage 4: on the road
 
@@ -84,13 +84,13 @@ All in `tests/unit/trip-*.test.ts`, with the 20 parties in `tests/fixtures/trip-
 | The link | `convex/tripShare.test.ts` | A 24-character code; null for a wrong code, for a deleted owner and when the feature is off; a place made private drops out on the next read; no hard rule's owner in any stored field; deleting removes it in one transaction |
 | Out of search | `tests/unit/seo.test.ts` | The shared page is `noindex` and under `PRIVATE_SECTIONS` |
 
-By hand: say "we're tired" on day 2 with two stops done; read what moved; press Undo. Send the link to a family member's phone; they read the plan signed out and see no list of who needs what.
+By hand: say "we're tired" on day 2 with two stops done; read what moved; press Undo. Send the link to another phone; they read the plan signed out and see no list of who needs what.
 
-## The field test: 20 to 24 December 2026
+## The first real trips
 
 Afterwards, record in `validation-log.md`:
 
-- SC-309: the trip was made with the plan, changed at least once on the road without starting again, and each adult can point to a stop that was theirs.
-- SC-310: the list of every change the family made, and where the owner judges the first plan was generic.
+- SC-309: a trip was made with the plan, changed at least once on the road without starting again, and each adult can point to a stop that was theirs.
+- SC-310: the list of every change the party made, and where the owner judges the first plan was generic.
 - SC-311: first stories at five or more stops, reports at ten or more.
-- What the estimates got wrong against the real drives, since the roads will be busy.
+- What the estimates got wrong against the real drives, since some days are busy (for example Friday 5 February 2027, the eve of Chinese New Year).

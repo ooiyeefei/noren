@@ -342,7 +342,7 @@ Text read: the AGC "online version of updated text of reprint", Act 332 as at 30
 
 ---
 
-## 6. Fact sheet for the owner's route (test case)
+## 6. Fact sheet for the sample route (test case)
 
 ### 6.1 The four legs
 
@@ -356,7 +356,7 @@ Text read: the AGC "online version of updated text of reprint", Act 332 as at 30
 
 Sources for tolls: `https://www.motorist.my/article/2829/list-of-malaysia-highway-toll-rates-plus-klk-lpt-and-others` (updated 22 May 2026; a car magazine site, **secondary**). PLUS says it offers a toll fare calculator on its site and app; it was not run, so no official fare was confirmed. Do not show a toll total as fact until read from PLUS.
 
-Practical note for the test case: the legs above are city-centre to city-centre. The owner's real route has "other stops along the way" (for example Tapah, Kuala Kangsar, Taiping, Kuala Sepetang, Sungai Petani). Re-run the legs with those stops when the owner lists them.
+Practical note for the test case: the legs above are city-centre to city-centre. The sample route also has "other stops along the way" (for example Tapah, Kuala Kangsar, Taiping, Kuala Sepetang, Sungai Petani). Re-run the legs with those stops when they are listed.
 
 ### 6.2 Calendar for the next three months (23 November 2026 to about 23 February 2027)
 

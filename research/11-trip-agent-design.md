@@ -31,7 +31,7 @@ Method and caveats:
 | 11 | Group aggregation has no winner (Arrow; Delic et al.). Sequence fairness (who got a turn) matters to people. | Extend your exposure ledger into a per-person "turns" ledger across days. | Moderate (theory strong; tourism trials thin) |
 | 12 | For testing: counterfactual tests, a few dozen hand-made cases, code graders first, model judges only when checked against humans. | The cheapest strong test is "same route, change one person, diff the plan" with checks written in code. | Moderate; no published test for this exact claim |
 | 13 | LLMs can infer private attributes from ordinary text, and leaked private data in 39% of GPT-4 test cases. | Keep the profile on the device. Send the model code's output, not the person's profile. | Moderate |
-| 14 | Nothing found shows that a deeper interview or "hyper-personalised" plan makes families happier. | The owner's thesis is plausible but unproven. Treat the first family trip as the test. | Gap |
+| 14 | Nothing found shows that a deeper interview or "hyper-personalised" plan makes families happier. | The thesis is plausible but unproven. Treat the first real trips as the test. | Gap |
 
 ---
 
@@ -218,8 +218,8 @@ Method and caveats:
 4. **Fairness check**: across days, each member's tastes are served at least once. Count turns by code.
 5. **Grounding check**: every sentence in a reply carries a story id, every quote is an exact substring of that story, and every place name exists in the store. All by code.
 6. **Replan test**: inject "running 90 minutes late", "attraction closed", "child tired". Expect locked stops unchanged, remaining stops fit the new budget, and changes are minimal.
-7. **Persona simulation**: 10 to 20 hand-written families and a model playing each in the interview. This tests the interview flow and whether the model asks for hard rules, not whether plans are good.
-8. **Human review**: the owner's own family trip is the first real test, then a few other families. Log what they edit. Edits are the measure of "personalised": if people rewrite pace and stops, the plan was generic.
+7. **Persona simulation**: 10 to 20 hand-written parties and a model playing each in the interview. This tests the interview flow and whether the model asks for hard rules, not whether plans are good.
+8. **Human review**: the first real trips are the test. Log what the parties edit. Log what they edit. Edits are the measure of "personalised": if people rewrite pace and stops, the plan was generic.
 
 Honest limits: none of the published benchmarks test "does the plan change in the right ways when the party changes". Trip+ and GroupTravelBench come closest and both rely partly on LLM judges.
 
@@ -253,7 +253,7 @@ Labels: **[E]** supported by evidence, **[I]** reasonable inference, **[G]** my 
 
 ### The interview
 
-Order matters. Ask the trip first, then the party, then tastes, then show a draft. Total target: under 10 minutes for the family, but I found no evidence for any length. **[G]**
+Order matters. Ask the trip first, then the party, then tastes, then show a draft. Total target: under 10 minutes for the party, but I found no evidence for any length. **[G]**
 
 1. **The trip (once per trip, by the organiser).** Dates, start and end point, vehicle, nights, rough daily driving appetite, budget ceiling, one-line purpose in the person's words plus a pick from a short list (rest, family time, celebration, curiosity, adventure). Ask "what would make this trip a success?" and "what would spoil it?" **[I]** (push motivation; the success and spoil questions are my guess **[G]**)
 2. **Per person (each member, privately where possible).** Name or nickname, age band, access chips (the six Darcy dimensions in plain words), diet and allergy chips, rest rhythm, walking comfort with example walks. **[E]** for the access framework, **[I]** for the rest.
@@ -295,13 +295,13 @@ Children: ask a parent for the age band and needs. If a child wants to choose, g
 
 ### How to test it
 
-Use the eight checks in section 6. Start with 20 to 30 hand-made family cases, including awkward ones. Code graders first, model judge only after checking its agreement with the owner's own reading. Run each case with several seeds. Take the owner's real trip as the first field test and record what the family edits. **[E]** for the method, **[I]** for applying it here.
+Use the eight checks in section 6. Start with 20 to 30 hand-made party cases, including awkward ones. Code graders first, model judge only after checking its agreement with a person's own reading. Run each case with several seeds. Take the first real trips as the field test and record what the party edits. **[E]** for the method, **[I]** for applying it here.
 
 ---
 
 ## Open questions the research could not settle
 
-1. Does a deeper interview or a family-specific plan make families more satisfied than a good generic one? I found no study. This is the owner's core thesis and it is untested.
+1. Does a deeper interview or a party-specific plan make people more satisfied than a good generic one? I found no study. This is the feature's core thesis and it is untested.
 2. How many questions before people drop off, for a trip interview? No tourism data found.
 3. Rest intervals, maximum drive blocks and walking caps by child age. No peer-reviewed source found.
 4. Ask members separately or together? No direct comparison found. The design above is inference.
