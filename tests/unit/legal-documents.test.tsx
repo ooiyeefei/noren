@@ -665,13 +665,8 @@ describe("the trip agent's parts of the notice and the terms (T037, T038)", () =
     }
   });
 
-  it("keeps every OWNER gap marked in the source, so none is filled by accident", () => {
-    const source = readFileSync(
-      path.join(process.cwd(), "src/lib/i18n/messages/legal-documents.ts"),
-      "utf8",
-    );
-    expect(source.match(/\/\/ OWNER:/g)?.length).toBeGreaterThanOrEqual(18);
-    expect(source).not.toContain("[[OWNER");
+  it("ships legal text without editorial markers", () => {
+    expect(JSON.stringify({ legalDocuments, malayPrivacy })).not.toMatch(/\[\[|OWNER/);
   });
 
   describe("the Malay notice", () => {

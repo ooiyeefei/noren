@@ -28,9 +28,10 @@ import {
   recordDone,
   requestChange,
 } from "./apply-change";
+import { PlanConsentButton, takeFirstPlanApproval } from "./plan-consent";
 import { PlanView, type PlaceChoice, type StoredPlan } from "./plan-view";
 import { ShareControls } from "./share-controls";
-import { quietButtonClass, roadTowns } from "./route-step";
+import { roadTowns } from "./route-step";
 import type { StopLookup } from "./stop-card";
 import { stopInfoFrom } from "./stop-info";
 import { patchTrip, useTrips, withDays, type TripPageRegion } from "./use-trips";
@@ -208,8 +209,6 @@ export function PlanContainer({
   const [problem, setProblem] = useState<"failed" | "offline">();
   const [refused, setRefused] = useState<Plan["unmet"]>();
   const [wantPlaces, setWantPlaces] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const started = useRef<string | null>(null);
   // The organiser's names for pins added in this visit, until the change is written to the device.
   const newPins = useRef(new Map<string, string>());
   const settings = region as unknown as RegionTripSettings;
@@ -255,16 +254,16 @@ export function PlanContainer({
     }
   }
 
-  // The first plan is made when the page opens on a trip with none.
+  // Opening an unfinished trip directly leaves the send button for the organiser to press.
   useEffect(() => {
-    if (!trip || !party || trip.plan || isLoading || !isAuthenticated) return;
-    const key = `${trip.id}:${attempt}`;
-    if (started.current === key) return;
-    started.current = key;
-    void makePlan(trip, party, false);
+    if (!trip || !party || trip.plan || isLoading || !isAuthenticated || !online) return;
+    const send = window.setTimeout(() => {
+      if (takeFirstPlanApproval(trip.id)) void makePlan(trip, party, false);
+    }, 0);
+    return () => window.clearTimeout(send);
     // makePlan reads the latest trip and party through the arguments given here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trip?.id, trip?.plan, party?.id, isLoading, isAuthenticated, attempt]);
+  }, [trip?.id, trip?.plan, party?.id, isLoading, isAuthenticated, online]);
 
   // A trip is under way once its start date arrives.
   useEffect(() => {
@@ -309,19 +308,17 @@ export function PlanContainer({
               {m.planFailed}
             </p>
             <ErrorMessage error={planError} locale={locale} />
-            <button
-              type="button"
-              className={quietButtonClass}
-              onClick={() => {
-                setPlanError(null);
-                setAttempt((n) => n + 1);
-              }}
-            >
-              {m.planRetry}
-            </button>
           </>
-        ) : (
+        ) : busy || !online ? (
           <p role="status">{!online ? m.planOffline : m.planMaking}</p>
+        ) : null}
+        {!busy && (
+          <PlanConsentButton
+            locale={locale}
+            label={planError ? m.planRetry : m.planNow}
+            disabled={!online || isLoading || !isAuthenticated}
+            onClick={() => void makePlan(trip, party, false)}
+          />
         )}
         {back}
       </div>

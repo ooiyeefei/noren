@@ -246,13 +246,18 @@ export function OwnWordsBox(props: OwnWordsBoxProps): React.JSX.Element {
             </div>
             {props.voice && (
               <div className="space-y-1">
+                <p className={helpClass}>{m.voiceSendConsent} {m.partyConsent}</p>
                 {props.voice((text) => setWords((w) => (w.trim() ? `${w.trim()} ${text}` : text)))}
                 <p className={helpClass}>{m.ownVoiceNote}</p>
               </div>
             )}
+            <p id={`${id}-send`} className={helpClass}>
+              {m.ownSendConsent} {m.partyConsent}
+            </p>
             <button
               type="button"
               className={buttonClass}
+              aria-describedby={`${id}-send`}
               disabled={reading || words.trim() === ""}
               onClick={() => void read()}
             >
