@@ -373,6 +373,7 @@ export const requestCheck = mutation({
 const claimed = v.object({
   candidateId: v.id("mentionCandidate"),
   placeId: v.id("place"),
+  regionId: v.string(),
   platform: mentionPlatformValidator,
   text: v.string(),
   title: v.optional(v.string()),
@@ -418,6 +419,7 @@ export const claimForCheck = internalMutation({
       taken.push({
         candidateId: row._id,
         placeId: row.placeId,
+        regionId: place?.regionId ?? row.regionId,
         platform: row.platform,
         text: row.text,
         title: row.title,

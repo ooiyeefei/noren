@@ -230,7 +230,12 @@ export const set = query({
       for (const entry of entries) {
         const place = await ctx.db.get("place", entry.placeId);
         // A panel may show no places for a moment while a steward replaces one.
-        if (place === null || !(await canReadPlace(ctx, viewer, place))) continue;
+        if (
+          place === null ||
+          place.regionId !== found.regionId ||
+          !(await canReadPlace(ctx, viewer, place))
+        )
+          continue;
         places.push({
           placeId: place._id,
           slug: place.slug,
@@ -654,6 +659,9 @@ export const swapPlace = mutation({
       const place = await ctx.db.get("place", addPlaceId);
       if (!isUsable(place) || !place.mapPin) {
         throw appError("invalid_input", "a set uses only public places with a pin");
+      }
+      if (place.regionId !== found.regionId) {
+        throw appError("invalid_input", "a set uses only places from its own region");
       }
       const taken = await ctx.db
         .query("collectionPlace")
