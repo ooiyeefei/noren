@@ -67,7 +67,7 @@ export const placeSchema = z.union([
 export const becauseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("turn"), for: key, likes: z.array(taste).max(8) }),
   z.strictObject({ kind: z.literal("paired"), for: key, with: id }),
-  z.strictObject({ kind: z.literal("need"), need: z.enum(["meal", "prayer", "work"]) }),
+  z.strictObject({ kind: z.literal("need"), need: z.enum(["meal", "prayer", "work", "rest"]) }),
   z.strictObject({ kind: z.literal("pin") }),
   z.strictObject({ kind: z.literal("wild") }),
 ]);
