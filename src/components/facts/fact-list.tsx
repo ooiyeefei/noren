@@ -22,7 +22,7 @@ type FactCommon = {
   day: string;
   isOld: boolean;
 };
-/** What `api.facts.forPlace` returns. Typed here until codegen adds `api.facts`. */
+/** What `api.facts.forPlace` returns. */
 export type FactLike =
   | (FactCommon & { basis: "member"; reporterName: string; addedByMe: boolean })
   | (FactCommon & {
@@ -205,7 +205,7 @@ export function FactList({
                 <div className="flex flex-wrap items-center gap-x-4">
                   <a
                     className="inline-flex min-h-11 items-center text-[15px] text-ai underline"
-                    href={removalHref(locale, placeSlug)}
+                    href={removalHref(locale, placeSlug, fact._id)}
                   >
                     {m.problem}
                   </a>
