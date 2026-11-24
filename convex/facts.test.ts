@@ -147,6 +147,7 @@ describe("practical facts", () => {
     expect(await readPlaces()).toEqual(before);
     expect(await b.run((ctx) => ctx.db.query("placeCheck").take(1))).toEqual([]);
     expect(await b.t.query(api.facts.forPlace, { placeId })).toHaveLength(1);
+    await b.as("steward").mutation(api.facts.report, args);
     vi.setSystemTime(now + 24 * 60 * 60 * 1000 + 1000);
     await member.mutation(api.facts.report, args);
   });

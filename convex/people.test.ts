@@ -544,6 +544,7 @@ const DELETION_DECISIONS = {
   "story.authorPersonId": "deleted",
   "storyPhoto.uploaderPersonId": "deleted",
   "postcard.senderPersonId": "deleted",
+  "tripShare.ownerPersonId": "deleted",
   "placeCheck.personId": "deleted",
   "placeFact.personId": "deleted",
   "note.authorPersonId": "deleted",
@@ -717,6 +718,28 @@ describe("people.deleteMine", () => {
       expect(await row(member)).toBeNull();
       expect(await row(other)).not.toBeNull();
     });
+  });
+
+  it("withdraws only the departing member's trip links in the deletion transaction", async () => {
+    const { b, leaving, member, other } = await world();
+    const [owned, unrelated] = await b.run(async (ctx) =>
+      Promise.all(
+        [member, other].map((ownerPersonId, index) =>
+          ctx.db.insert("tripShare", {
+            code: String(index + 2).repeat(24),
+            ownerPersonId,
+            regionId: "nagasaki",
+            deviceTripId: "same-local-id",
+            title: "Weekend",
+            days: [],
+          }),
+        ),
+      ),
+    );
+    await leaving.mutation(api.people.deleteMine, {});
+    expect(await b.run((ctx) => ctx.db.get("tripShare", owned!))).toBeNull();
+    expect(await b.run((ctx) => ctx.db.get("tripShare", unrelated!))).not.toBeNull();
+    await finish(b);
   });
 
   it("deletes their stories and leaves other people's", async () => {

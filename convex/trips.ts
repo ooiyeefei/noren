@@ -5,7 +5,7 @@ import { MAP_PLACE_LIMIT } from "../src/lib/domain/constants";
 import { cellsAround } from "../src/lib/geo/geohash";
 import { distanceMetres } from "../src/lib/overture/dedupe";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalQuery, type QueryCtx } from "./_generated/server";
+import { internalQuery, query, type QueryCtx } from "./_generated/server";
 import { isPublicSafeClaim, publicStoriesAllowed } from "./lib/access";
 import { currentPerson } from "./lib/auth";
 import { appError } from "./lib/errors";
@@ -14,7 +14,7 @@ import { readHasPublishedPage } from "./lib/mapCopies";
 import { isPublicRealPlace, pinOf } from "./lib/publicPool";
 import { consumeRateLimit } from "./lib/rateLimit";
 import { enabledRegionIds, regionConfig, tripSwitch } from "./lib/region";
-import { readTripStops, tripStopDetails } from "./lib/tripStops";
+import { readTripStops, tripFactsFor, tripStopDetails } from "./lib/tripStops";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -197,7 +197,13 @@ export const candidates = internalQuery({
             (place.hasPublishedPage ?? (await readHasPublishedPage(ctx, place._id)))),
         recentSuggestions: expose(place._id),
         cautions: ownerClaimsVisible ? await cautionsFor(ctx, place) : [],
-        facts: [],
+        facts: (await tripFactsFor(ctx, place)).map(({ key, value, basis, day, factId }) => ({
+          key,
+          value,
+          basis,
+          day,
+          factId,
+        })),
       };
     };
     const described = new Map<Id<"place">, Awaited<ReturnType<typeof describe>>>();
@@ -219,4 +225,13 @@ export const stopDetails = internalQuery({
   args: { placeIds: v.array(v.string()) },
   returns: v.array(v.union(tripStopDetails, v.null())),
   handler: async (ctx, { placeIds }) => readTripStops(ctx, placeIds),
+});
+
+export const stops = query({
+  args: { placeIds: v.array(v.string()) },
+  returns: v.array(v.union(tripStopDetails, v.null())),
+  handler: async (ctx, { placeIds }) => {
+    await requireTrip(ctx);
+    return readTripStops(ctx, placeIds);
+  },
 });
