@@ -99,3 +99,49 @@ export function ageBandLabel(band: AgeBand, locale: Locale): string {
 export function fullnessLabel(level: Fullness, locale: Locale): string {
   return FULLNESS_LEVELS.find((entry) => entry.level === level)?.label[locale] ?? level;
 }
+
+type QuestionEffect = {
+  kind: "rule" | "like" | "skip" | "rhythm" | "limit";
+  tag: string;
+  minutes?: number;
+};
+
+/** The organiser chooses whom the question concerns. An omitted effect leaves their choices as they are. */
+export const TRIP_QUESTIONS: readonly {
+  id: string;
+  ifYes: QuestionEffect;
+  ifNo?: QuestionEffect;
+}[] = [
+  // Would steps at the entrance stop someone coming in?
+  { id: "entrance-steps", ifYes: { kind: "rule", tag: "step-free" } },
+  // Would a ten-minute walk uphill be too far?
+  { id: "short-walk", ifYes: { kind: "rule", tag: "short-walks" } },
+  // Would someone need a seat during a half-hour visit?
+  { id: "seat-during-visit", ifYes: { kind: "rule", tag: "sit-often" } },
+  // Would a lunch stop with no toilet nearby be a problem?
+  { id: "toilet-at-lunch", ifYes: { kind: "rule", tag: "toilet-near" } },
+  // Would a busy indoor dining room make lunch difficult?
+  { id: "quiet-lunch", ifYes: { kind: "rule", tag: "quiet" } },
+  // Would a meal without a high chair be hard to manage?
+  { id: "high-chair-at-meals", ifYes: { kind: "rule", tag: "high-chair" } },
+  // Does anyone need half an hour to lie down after lunch?
+  { id: "after-lunch-rest", ifYes: { kind: "rhythm", tag: "after-lunch", minutes: 30 } },
+  // Is a two-hour drive without a break too long?
+  {
+    id: "stretch-break",
+    ifYes: { kind: "limit", tag: "stretch", minutes: 90 },
+    ifNo: { kind: "limit", tag: "stretch", minutes: 120 },
+  },
+  // Would four hours total in the car in a day be too much?
+  {
+    id: "daily-driving",
+    ifYes: { kind: "limit", tag: "dayDrive", minutes: 180 },
+    ifNo: { kind: "limit", tag: "dayDrive", minutes: 240 },
+  },
+  // On a spare afternoon, would they choose a garden over a history museum?
+  {
+    id: "garden-or-museum",
+    ifYes: { kind: "like", tag: "nature" },
+    ifNo: { kind: "like", tag: "history" },
+  },
+];

@@ -13,6 +13,7 @@ import { internalMutation, mutation } from "./lib/gate";
 import { cancelPendingPosts } from "./lib/instagramCancel";
 import { removePhotos } from "./lib/storyPhotos";
 import { literals, roleValidator } from "./lib/validators";
+import { canOpenTrips } from "./trips";
 
 const FALLBACK_NAME = "New member";
 
@@ -46,6 +47,7 @@ export const current = query({
       nameConfirmed: v.boolean(),
       joinedAt: v.number(),
       filmSeen: v.boolean(),
+      trip: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -59,6 +61,7 @@ export const current = query({
           nameConfirmed: nameIsConfirmed(person),
           joinedAt: person._creationTime,
           filmSeen: person.introFilmSeen === true,
+          trip: canOpenTrips(person),
         };
   },
 });
@@ -279,6 +282,33 @@ export const bootstrapSteward = internalMutation({
       targetType: "person",
       targetId: person._id,
       diff: { role: { from: person.role, to: "steward" } },
+    });
+    return null;
+  },
+});
+
+/** Adds or removes a private trial from the owner’s Convex command line. */
+export const setTrial = internalMutation({
+  args: { clerkUserId: v.string(), trial: v.string(), on: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { clerkUserId, trial, on }) => {
+    const person = await ctx.db
+      .query("person")
+      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    if (person === null) throw appError("not_found", "person not found");
+    const trials = person.trials ?? [];
+    if (trials.includes(trial) === on) return null;
+    if (on && trials.length >= 8) throw appError("conflict", "at most eight trials per person");
+    await ctx.db.patch("person", person._id, {
+      trials: on ? [...trials, trial] : trials.filter((name) => name !== trial),
+    });
+    await writeAudit(ctx, {
+      actorKind: "system",
+      action: "person.set_trial",
+      targetType: "person",
+      targetId: person._id,
+      diff: { trial, on },
     });
     return null;
   },
