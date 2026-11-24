@@ -6,6 +6,10 @@ import { isSupportedLocale, messagesFor } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import { getLocale } from "@/lib/i18n/server";
 
+// The door is checked for each visitor before anything streams, so a visitor who may not open
+// trips gets a real 404. That needs the request, so this page is not prerendered.
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/trip/[id]/party">): Promise<Metadata> {
