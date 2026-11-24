@@ -24,8 +24,11 @@ import { defineMessages, type Locale } from "../index";
 /**
  * What the notice follows from the region file: photos, the three switched features, and whether
  * a writer can let AI read a story (the tick shows while the connector or the planner is on).
+ * `malaysia` is on while the region malaysia-west is on, `facts` follows features.facts, and `trip`
+ * is on only while features.trip is "open" (a trial member is told on the trip pages instead, T077).
  */
-export type NoticeSwitch = "photos" | "connector" | "planner" | "walk" | "aiReading";
+export type NoticeSwitch =
+  "photos" | "connector" | "planner" | "walk" | "aiReading" | "malaysia" | "facts" | "trip";
 
 /** A line shown only while a switch is on (`when`) or only while it is off (`unless`). */
 export type SwitchedLine = { text: string; when?: NoticeSwitch; unless?: NoticeSwitch };
@@ -74,12 +77,15 @@ export type LegalDocument = {
 export const legalMessages = defineMessages({
   ja: {
     version: "版の日付：{version}",
+    // The link to the Malay notice, shown on the privacy page only while Malaysia is on.
+    malayLink: "マレー語版（Bahasa Melayu）。マレー語を読める方の確認は、まだ済んでいません。",
     // Clerk's sign-up tick, kept with Clerk's link tokens. Clerk fills the links from its Legal settings.
     consentLabel:
       '私は{age}歳以上で、{{termsOfServiceLink || link("利用規約")}}と{{privacyPolicyLink || link("プライバシーポリシー")}}に同意します',
   },
   en: {
     version: "Version: {version}",
+    malayLink: "Bahasa Melayu (Malay) version. A Malay speaker has not yet reviewed it.",
     consentLabel:
       'I am {age} or over and agree to the {{ termsOfServiceLink || link("Terms") }} and the {{ privacyPolicyLink || link("Privacy Notice") }}',
   },
@@ -151,6 +157,10 @@ export const legalDocuments: Readonly<
           ],
           closing: [
             "Noren を見守る運営担当者は、このルールに反するものを非表示にできます。違反を繰り返すアカウントは閉じることがあります。",
+            {
+              when: "malaysia",
+              text: "マレーシアの法律があなたに適用される場合、ここで共有するものには、この規約に加えてその法律も適用されます。",
+            },
           ],
         },
         {
@@ -179,6 +189,10 @@ export const legalDocuments: Readonly<
           heading: "AI と情報の正確さ",
           paragraphs: [
             "Noren の文章には AI が書いたものがあり、「Noren の AI が仕立てました」と表示しています。AI は投稿を読み違えることがあるので、元の投稿もお読みください。オープンデータから載せた場所は、情報が古いことがあります。お出かけの前にご確認ください。",
+            {
+              when: "facts",
+              text: "事実の報告は、ご自身で見たことにしてください。聞いただけのこと、写したこと、推測は報告せず、他の人の代わりに報告もしないでください。",
+            },
           ],
         },
         {
@@ -187,6 +201,12 @@ export const legalDocuments: Readonly<
           heading: "一日のプラン",
           paragraphs: [
             "「一日のプラン」は、メンバーが書いた場所から立ち寄り先を無作為に選び、AI がその話から一文を選びます。文を書いたのはメンバーで、場所はその後に変わっているかもしれません。営業時間や決まりは、お出かけの前にご確認ください。保存したルールは場所選びに使いますが、Noren が確かめられるのは一部だけで、どれかは画面に表示します。アレルギーが大事な場合は、その場所にご自身でお尋ねください。",
+            // The line below sits in the Plan my day section, so it shows only while both the planner
+            // and the trip are on. Put it in "accuracy" if the trip may open without the planner.
+            {
+              when: "trip",
+              text: "プランは、会員が書いた場所から引いた提案です。その場所が開いている、合っている、安全だという約束ではありません。出かける前に確かめ、医療・食事・安全に関わる必要のためにこれだけに頼らないでください。",
+            },
           ],
         },
         {
@@ -432,6 +452,61 @@ export const legalDocuments: Readonly<
             "アシスタントが読んだ内容は、その会社が持ち、その会社の規約とプライバシーポリシーに従って扱います。",
           ],
         },
+        // The three parts below are the draft in specs/005-trip-agent/notice-draft.md. Each shows only
+        // while its switch is on, and the wording is the owner's to settle (T018). Turning any of them
+        // on changes the published notice, so set a new documentsVersion in that change (R17).
+        {
+          id: "facts",
+          when: "facts",
+          heading: "場所についての事実の報告",
+          items: [
+            "会員は、場所についての事実を報告できます。たとえば、段差のない入口や礼拝室があることです。報告には、事実の横に会員の表示名と報告した日が出ます。それ以外は何も出ません。",
+            "報告は、その会員が自分で見たことです。一人の人の言葉として表示します。Noren は確かめず、評価や数にもしません。",
+            "最初に報告する前に、これについてはっきりした「はい」をお願いします。「はい」と言わなければ報告できません。ほかの機能には関係ありません。",
+            // OWNER: if reports are also kept in a log for an abuse check, say so in the line below and
+            // say for how long. The draft leaves this open and nothing is claimed about a log here.
+            "自分の報告は、その場所のページからいつでも取り消せます。取り消すとページから消えます。",
+          ],
+        },
+        {
+          id: "trip",
+          when: "trip",
+          heading: "プランと旅行",
+          items: [
+            "パーティーの情報はあなたのスマートフォンに残ります。 パーティーの説明（誰が旅行するか、年齢、食事や段差なしなどのルール、好み）と旅行は、あなたのスマートフォンのブラウザに保存されます。Noren のサーバーには保存されません。",
+            // OWNER: the draft marks this as a code check. It assumes the server keeps neither the plan
+            // nor the route and days. Confirm that against the code before this switch is turned on.
+            "プランを作るとき、あなたのスマートフォンは、名前もラベルもないパーティーと、道筋と日にちを Noren のサーバーに送ります。サーバーは場所を選ぶために使い、保存しません。",
+            "「自分の言葉」の欄。 この欄に入力または音声で書いて読ませると、その言葉とプランの概要が、Noren が使う AI（アメリカの Anthropic）に送られ、選択に変えられます。パーティーは AI に送られません。アレルギーや食事など、この欄に書いたことは言葉と一緒に AI に届きます。音声は「AI とあなたの言葉」に書いたとおりに扱います。",
+            // OWNER: if Malaysia's Act applies, its section 40 needs explicit consent for sensitive data.
+            // Say in the line below how Noren asks for it. Nothing is claimed about that consent here.
+            "健康と信条。 体の不自由やアレルギーは健康に関する情報で、ハラールのような食事は宗教上の信条を示すことがあります。書いてよいと思うときだけ書いてください。パーティーは誰にも送られませんが、「自分の言葉」の欄は送られます。",
+            "子ども。 パーティーの説明は、子どもも含め、大人が、プランに必要なことだけを書きます。子どものアカウントはありません。",
+            "非公開リンク。 プランを共有するリンクを作ると、共有すると決めたものを Noren が保存します。特定の旅行者に結びつくルールや名前は保存しません。リンクを知っている人は、あなたが旅行画面でオフにするまで見られます。オフにするとすぐに使えなくなります。",
+            "上限。 一日に作るプランとリンクの数を、上限を守るためにアカウントごとに数えます。",
+          ],
+        },
+        {
+          id: "malaysia",
+          when: "malaysia",
+          heading: "マレーシアでの Noren",
+          items: [
+            "この項は、{region}のマレーシア側の地図と旅行プランナーを使うマレーシアの方に向けたものです。この通知の他の部分に加えて適用されます。",
+            // OWNER: position on whether Malaysia's Personal Data Protection Act 2010 applies to Noren,
+            // which takes no money (TODO(PDPA_POSITION) in the constitution). Add one sentence after the
+            // line below: (a) Noren treats the Act as applying and follows it, or (b) Noren takes no
+            // payment so it does not think the Act applies, but follows its main rules anyway.
+            "適用されうる法律は、マレーシアの個人データ保護法（2010年）です。",
+            "個人データの責任者は{operator}です。データはオーストラリアのシドニーにある Convex のサーバーに保存されます。ご自身の言葉を AI に読ませるとき（「プランと旅行」を参照）は、その言葉がアメリカの Anthropic に送られます。それぞれの内容はこの通知の他の部分に書いてあります。",
+            // OWNER: section 129 of the Act allows a transfer abroad with the person's consent and this
+            // line relies on it. Confirm the consent is asked in a way that meets the Act, or change it.
+            "続けて使うことで、これらの目的で個人データがオーストラリアとアメリカに送られることに同意したものとします。",
+            // OWNER: a contact for Malaysian requests, if it differs from the takedown contact.
+            "Noren が持つご自身の個人データを見せてほしい、訂正してほしい、使い方を制限してほしいという依頼は、{contact}までどうぞ。",
+            // OWNER: which text governs if the English and the Malay differ. Add it to the line below.
+            "この通知は英語とマレー語で用意します。",
+          ],
+        },
         // Shown only while photos are on. Turning them on changes this notice, so set a new
         // documentsVersion in the same change.
         {
@@ -592,6 +667,10 @@ export const legalDocuments: Readonly<
           ],
           closing: [
             "Stewards, the people who look after Noren, can hide what breaks these rules. An account that keeps breaking them may be closed.",
+            {
+              when: "malaysia",
+              text: "Where Malaysian law applies to you, it applies to what you share here in addition to the rest of these terms.",
+            },
           ],
         },
         {
@@ -620,6 +699,10 @@ export const legalDocuments: Readonly<
           heading: "AI and accuracy",
           paragraphs: [
             "Some text on Noren is written by AI and marked “Stitched by Noren's AI”. AI can misread what people wrote, so go and read the original posts. A place from open data can be out of date. Check before you travel.",
+            {
+              when: "facts",
+              text: "A report of a fact must be what you saw yourself. Do not report what you only heard, copied or guessed, and do not report for someone else.",
+            },
           ],
         },
         {
@@ -628,6 +711,10 @@ export const legalDocuments: Readonly<
           heading: "Plan my day",
           paragraphs: [
             "Plan my day picks stops at random from places members have written about, and its AI chooses lines from their stories. Members wrote those lines, and a place may have changed since, so check opening times and rules before you go. Your saved rules help choose places, but Noren can check only some of them, and the page says which. If an allergy matters, ask the place yourself.",
+            {
+              when: "trip",
+              text: "A plan is a suggestion drawn from places members have written about. It is not a promise that a place is open, suitable or safe. Check before you go, and do not rely on it for a medical, dietary or safety need.",
+            },
           ],
         },
         {
@@ -873,6 +960,61 @@ export const legalDocuments: Readonly<
             "What an assistant reads is then held by the company behind it, under that company's own terms and privacy notice.",
           ],
         },
+        // The three parts below are the draft in specs/005-trip-agent/notice-draft.md. Each shows only
+        // while its switch is on, and the wording is the owner's to settle (T018). Turning any of them
+        // on changes the published notice, so set a new documentsVersion in that change (R17).
+        {
+          id: "facts",
+          when: "facts",
+          heading: "Reports of a place's facts",
+          items: [
+            "A member can report a fact about a place, for example that it has a step-free entrance or a prayer room. A report shows the member's display name and the day it was made, next to the fact. It shows nothing else about the member.",
+            "A report is what that member saw for themselves. It is a person's statement and shows as one. Noren does not check it and does not turn it into a rating or a count.",
+            "Before your first report, Noren asks for a clear yes to this. If you do not say yes, you cannot report. Nothing else on Noren depends on it.",
+            // OWNER: if reports are also kept in a log for an abuse check, say so in the line below and
+            // say for how long. The draft leaves this open and nothing is claimed about a log here.
+            "You can remove your own report at any time from the place's page. It is then removed from the page.",
+          ],
+        },
+        {
+          id: "trip",
+          when: "trip",
+          heading: "Plans and trips",
+          items: [
+            "Your party stays on your phone. The description of your party (who is travelling, their ages, rules such as a diet or step-free access, and likes) and your trips are kept on your own phone, in the browser. Noren's servers do not keep them.",
+            // OWNER: the draft marks this as a code check. It assumes the server keeps neither the plan
+            // nor the route and days. Confirm that against the code before this switch is turned on.
+            "To make a plan, your phone sends Noren's server the party with no names and no labels, and the route and days. The server uses it to choose places and does not store it.",
+            "The “own words” box. If you type or speak in the “own words” box and ask Noren to read it, the words and an outline of the plan go to the AI service Noren uses, Anthropic in the United States, to turn them into choices. The AI is never sent the party. An allergy, a diet or anything else you write in that box does go to the AI with the words. Speech works as described under “AI and your words”.",
+            // OWNER: if Malaysia's Act applies, its section 40 needs explicit consent for sensitive data.
+            // Say in the line below how Noren asks for it. Nothing is claimed about that consent here.
+            "Health and belief. A mobility need or an allergy is health information, and a diet such as halal can show a religious belief. Write them only if you are happy to; the party is not sent to anyone, but the “own words” box is.",
+            "Children. An adult describes the party, children included, and gives only what the plan needs. Children have no accounts.",
+            "A private link. If you make a link to share a plan, Noren stores what you chose to share, with no rule or name tied to any traveller. Anyone with the link can see it until you switch it off from your trips, and then it stops working at once.",
+            "Limits. Noren counts how many plans and links each account makes in a day, to keep within a limit.",
+          ],
+        },
+        {
+          id: "malaysia",
+          when: "malaysia",
+          heading: "Noren in Malaysia",
+          items: [
+            "This part covers people in Malaysia who use Noren's pages for {region}'s Malaysian coverage, including the trip planner. It is in addition to the rest of this notice.",
+            // OWNER: position on whether Malaysia's Personal Data Protection Act 2010 applies to Noren,
+            // which takes no money (TODO(PDPA_POSITION) in the constitution). Add one sentence after the
+            // line below: (a) Noren treats the Act as applying and follows it, or (b) Noren takes no
+            // payment so it does not think the Act applies, but follows its main rules anyway.
+            "The law that may apply here is Malaysia's Personal Data Protection Act 2010.",
+            "{operator} is the person responsible for your personal data. Noren keeps it in Sydney, Australia, on Convex's servers. When you ask Noren's AI to read your own words (see “Plans and trips”), it sends those words to Anthropic in the United States. Noren describes each of these in the rest of this notice.",
+            // OWNER: section 129 of the Act allows a transfer abroad with the person's consent and this
+            // line relies on it. Confirm the consent is asked in a way that meets the Act, or change it.
+            "By continuing, you agree that your personal data is sent to Australia and the United States for these reasons.",
+            // OWNER: a contact for Malaysian requests, if it differs from the takedown contact.
+            "You can ask to see the personal data Noren holds about you, and to correct it, and you can ask us to limit how it is used. Write to {contact}.",
+            // OWNER: which text governs if the English and the Malay differ. Add it to the line below.
+            "This notice is in English and in Malay.",
+          ],
+        },
         // Shown only while photos are on. Turning them on changes this notice, so set a new
         // documentsVersion in the same change.
         {
@@ -969,5 +1111,88 @@ export const legalDocuments: Readonly<
         },
       ],
     },
+  },
+};
+
+/**
+ * The privacy notice's Malaysian parts in Malay (T038), a document of its own at /privacy/ms. Malay is
+ * not an interface language: the site stays in Japanese and English and only this page is in Malay.
+ * Section 7(3) of Malaysia's Act asks for a notice in the national language and in English, if the Act
+ * reaches Noren (research.md, "Verify at build time" item 5).
+ *
+ * The Malay is machine-drafted from the English and no Malay speaker has read it. The page says so
+ * until one has, as the Japanese did. When a Malay speaker has read it, change `unreviewed` and
+ * record who read it and when.
+ *
+ * It holds only the three parts the draft gives in Malay (malaysia, facts, trip). The rest of the
+ * notice is in the English text, and the lead says so. The same OWNER gaps as in the English parts
+ * stay open here. Each part shows under the same switch as the English one.
+ */
+export const malayPrivacy: {
+  document: LegalDocument;
+  /** The plain line saying the Malay has not been reviewed, in Malay and then in English. */
+  unreviewed: { ms: string; en: string };
+} = {
+  unreviewed: {
+    ms: "Teks Bahasa Melayu ini belum disemak oleh penutur Bahasa Melayu.",
+    en: "A Malay speaker has not yet reviewed this Malay text.",
+  },
+  document: {
+    title: "Notis Privasi Noren (Bahasa Melayu)",
+    lead: "Halaman ini mengandungi bahagian notis privasi Noren yang berkaitan dengan Malaysia. Selebihnya ada dalam notis privasi dalam bahasa Inggeris.",
+    sections: [
+      {
+        id: "malaysia",
+        when: "malaysia",
+        heading: "Noren di Malaysia",
+        items: [
+          "Bahagian ini meliputi orang di Malaysia yang menggunakan halaman Noren untuk liputan Malaysia {region}, termasuk perancang perjalanan. Ia tambahan kepada notis ini yang lain.",
+          // OWNER: position on whether Malaysia's Personal Data Protection Act 2010 applies to Noren,
+          // which takes no money (TODO(PDPA_POSITION) in the constitution). Add one sentence after the
+          // line below, as in the English part: Noren treats the Act as applying, or it does not think
+          // the Act applies but follows its main rules anyway.
+          "Undang-undang yang mungkin terpakai di sini ialah Akta Perlindungan Data Peribadi 2010 Malaysia.",
+          "{operator} ialah orang yang bertanggungjawab atas data peribadi anda. Data itu disimpan di Sydney, Australia, pada pelayan Convex. Apabila anda meminta AI Noren membaca kata-kata anda sendiri (lihat “Rancangan dan perjalanan”), kata-kata itu dihantar kepada Anthropic di Amerika Syarikat. Noren menerangkan setiap satu di bahagian lain notis ini.",
+          // OWNER: section 129 of the Act allows a transfer abroad with the person's consent and this
+          // line relies on it. Confirm the consent is asked in a way that meets the Act, or change it.
+          "Dengan meneruskan, anda bersetuju data peribadi anda dihantar ke Australia dan Amerika Syarikat atas sebab-sebab ini.",
+          // OWNER: a contact for Malaysian requests, if it differs from the takedown contact.
+          "Anda boleh meminta untuk melihat data peribadi yang Noren simpan tentang anda, membetulkannya, dan meminta kami mengehadkan penggunaannya. Hubungi {contact}.",
+          // OWNER: which text governs if the English and the Malay differ. Add it to the line below.
+          "Notis ini dalam bahasa Inggeris dan bahasa Melayu.",
+        ],
+      },
+      {
+        id: "facts",
+        when: "facts",
+        heading: "Laporan fakta tentang sesuatu tempat",
+        items: [
+          "Seorang ahli boleh melaporkan fakta tentang sesuatu tempat, contohnya pintu masuk tanpa tangga atau bilik solat. Laporan menunjukkan nama paparan ahli itu dan hari laporan dibuat, di sebelah fakta itu. Tiada maklumat lain tentang ahli itu dipaparkan.",
+          "Laporan ialah apa yang ahli itu lihat sendiri. Ia kenyataan seseorang dan dipaparkan sedemikian. Noren tidak menyemaknya dan tidak menjadikannya penilaian atau bilangan.",
+          "Sebelum laporan pertama anda, Noren meminta persetujuan yang jelas (“ya”) untuk perkara ini. Jika anda tidak bersetuju, anda tidak boleh melapor. Tiada perkara lain di Noren bergantung padanya.",
+          // OWNER: if reports are also kept in a log for an abuse check, say so in the line below and
+          // say for how long. The draft leaves this open and nothing is claimed about a log here.
+          "Anda boleh menarik balik laporan anda sendiri pada bila-bila masa dari halaman tempat itu. Ia kemudian dibuang dari halaman.",
+        ],
+      },
+      {
+        id: "trip",
+        when: "trip",
+        heading: "Rancangan dan perjalanan",
+        items: [
+          "Kumpulan anda kekal pada telefon anda. Penerangan kumpulan anda (siapa yang melancong, umur, peraturan seperti diet atau akses tanpa tangga, dan kegemaran) dan perjalanan anda disimpan pada telefon anda sendiri, dalam pelayar. Pelayan Noren tidak menyimpannya.",
+          // OWNER: the draft marks this as a code check. It assumes the server keeps neither the plan
+          // nor the route and days. Confirm that against the code before this switch is turned on.
+          "Untuk membuat rancangan, telefon anda menghantar kumpulan tanpa nama dan tanpa label, serta laluan dan hari, kepada pelayan Noren. Pelayan menggunakannya untuk memilih tempat dan tidak menyimpannya.",
+          "Kotak “kata-kata sendiri”. Jika anda menaip atau bercakap dalam kotak “kata-kata sendiri” dan meminta Noren membacanya, kata-kata itu dan ringkasan rancangan dihantar kepada perkhidmatan AI yang digunakan Noren, Anthropic di Amerika Syarikat, untuk dijadikan pilihan. AI tidak pernah dihantar kumpulan itu. Alahan, diet atau apa-apa lain yang anda tulis dalam kotak itu dihantar kepada AI bersama kata-kata itu. Pertuturan berfungsi seperti yang diterangkan di bawah “AI dan kata-kata anda”.",
+          // OWNER: if Malaysia's Act applies, its section 40 needs explicit consent for sensitive data.
+          // Say in the line below how Noren asks for it. Nothing is claimed about that consent here.
+          "Kesihatan dan kepercayaan. Keperluan mobiliti atau alahan ialah maklumat kesihatan, dan diet seperti halal boleh menunjukkan kepercayaan agama. Tulis hanya jika anda selesa; kumpulan tidak dihantar kepada sesiapa, tetapi kotak “kata-kata sendiri” dihantar.",
+          "Kanak-kanak. Seorang dewasa menerangkan kumpulan itu, termasuk kanak-kanak, dan memberi hanya apa yang diperlukan rancangan. Kanak-kanak tiada akaun.",
+          "Pautan persendirian. Jika anda membuat pautan untuk berkongsi rancangan, Noren menyimpan apa yang anda pilih untuk dikongsi, tanpa peraturan atau nama yang terikat pada mana-mana pelancong. Sesiapa yang ada pautan itu boleh melihatnya sehingga anda mematikannya daripada perjalanan anda; selepas itu ia berhenti berfungsi serta-merta.",
+          "Had. Noren mengira bilangan rancangan dan pautan yang dibuat oleh setiap akaun dalam sehari, untuk kekal dalam had.",
+        ],
+      },
+    ],
   },
 };
