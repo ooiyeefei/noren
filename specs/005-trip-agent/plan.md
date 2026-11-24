@@ -6,16 +6,16 @@
 
 ## Summary
 
-An organiser tells Noren who is going on a trip and why, and gets a day-by-day plan for a car trip of up to seven days: drives, stops, meals, rests. Each stop says whose turn it is or which need it serves, quotes what people wrote there with the source, and lists which of the party's must-haves Noren checked, on what, and which it could not check. The plan changes when the organiser says what changed. The first real use is the owner's family trip from Kuala Lumpur to Alor Setar, Penang and Ipoh on 20 to 24 December 2026.
+An organiser tells Noren who is going on a trip and why, and gets a day-by-day plan for a car trip of up to seven days: drives, stops, meals, rests. Each stop says whose turn it is or which need it serves, quotes what people wrote there with the source, and lists which of the party's must-haves Noren checked, on what, and which it could not check. The plan changes when the organiser says what changed. The sample route used in tests is Kuala Lumpur, Alor Setar, George Town, Ipoh and back, five days.
 
 Technical approach, in four parts:
 
 1. **One map, more coverage.** Malaysia is a second region file. The map loads the places in view instead of a whole region, and a place is found by its slug wherever it is. App-wide settings stay app-wide.
-2. **Code makes the plan.** A pure engine lays out the days from a road table in the region file, filters places by each traveller's hard rules, draws stops with the existing weighted draw, gives each traveller turns, and checks the result. A seed fixes the plan, so "same route, different family" can be tested. No model is in this path.
+2. **Code makes the plan.** A pure engine lays out the days from a road table in the region file, filters places by each traveller's hard rules, draws stops with the existing weighted draw, gives each traveller turns, and checks the result. A seed fixes the plan, so "same route, different party" can be tested. No model is in this path.
 3. **The model only reads the organiser's words.** It turns them into suggestions and change requests that code checks and the organiser accepts.
 4. **The party stays on the phone.** The server is sent a description with no labels for each request and stores none of it. Members report practical facts about places (steps at the door, a halal sign) from a fixed list, shown with their name and the day, and those are what a check rests on.
 
-It ships in stages. The first three must be in the owner's hands by 13 December.
+It ships in stages, in the order below.
 
 ## Technical Context
 
@@ -25,7 +25,7 @@ It ships in stages. The first three must be in the owner's hands by 13 December.
 
 **Storage**: Convex tables (prod `careful-bee-139`, dev `brazen-gull-39`): two new, four changed ([data-model.md](./data-model.md)). The party, trips and plans in the browser's localStorage under `noren.trips.v1`. Settings in `regions/nagasaki.json` (home) and the new `regions/malaysia-west.json`.
 
-**Testing**: Vitest (`unit` project in node, `convex` project with `convex-test` in edge-runtime), a scripted model for the interpretation step, axe for accessibility, pages checked on a phone and a desktop screen on the deployed site, and the owner's own trip as the field test.
+**Testing**: Vitest (`unit` project in node, `convex` project with `convex-test` in edge-runtime), a scripted model for the interpretation step, axe for accessibility, pages checked on a phone and a desktop screen on the deployed site, and real trips as the field test.
 
 **Target Platform**: Phone browsers first, desktop too, over HTTPS on Vercel. No app.
 
@@ -35,7 +35,7 @@ It ships in stages. The first three must be in the owner's hands by 13 December.
 
 **Constraints**: Nothing about a party is stored on the server or sent to an AI service as data (FR-335, FR-336). No ratings, counts of travellers' turns or ranking anywhere (Principle I). Every stop is a real place or the organiser's pin (FR-314). Driving times are estimates for an ordinary day with no live traffic, and the trip falls in the school holidays. Production Clerk keys do not work on localhost, so signed-in pages are seen first on the deployed site behind the trial flag. Production Convex redacts error messages, so the client relies on `ConvexError` codes. The Malaysian region cannot be switched on until the notice covers it.
 
-**Scale/Scope**: About 12 towns and, to begin with, a few thousand listed places in Malaysia beside Nagasaki's 3,600. Trips of up to 7 days, 8 travellers and 12 pins. A handful of trial accounts. About 14 new pages or page sections.
+**Scale/Scope**: About 12 towns and, to begin with, a few thousand listed places in Malaysia beside Nagasaki's 3,600. Trips of up to 7 days, 8 travellers and 12 pins. About 14 new pages or page sections.
 
 ## Constitution Check
 
@@ -53,7 +53,7 @@ Against version 3.0.0, amended on 23 Nov 2026 for this feature. Its wording is n
 | VI. Original language first | Original words kept; machine translation labelled; names in every script | Quotes and reports show in the language written, with labelled translations as today. Names gain `hanzi` and `tamil`. The Malay notice is labelled as unreviewed until a Malay speaker reads it | Pass | Pass |
 | VII. Region is configuration; one app, one map | Area settings in a region file; no region on before the notice covers it; no credentials or personal data in the repository | A second region file holds towns, roads, calendar, fact list and every number the engine uses. One site, one map, one sign-in. The trial list is on `person` rows, not in a file. OpenStreetMap, Overture and the road table keep their licences and credits apart | Pass | Pass |
 | Privacy, consent and legal | Travellers described without name, birth date, diagnosis or reason; private; a child described by an adult; the shared page names no one's needs; the notice says where it is kept and what AI is sent | The device schema has no such fields. The server receives `t1`, `t2` and tags, and stores nothing. The shared copy holds no rule's owner. **Open**: `TODO(PDPA_POSITION)` and the notice wording must be settled before Malaysia is switched on. They block that release step, not the build | Pass, one item open | Pass, one item open |
-| Development workflow | Clarify, then plan, then build; technology in the plan; trial rule; hackathon line | Five clarifications are recorded in the spec. The trip agent opens to named accounts first and to no one else until its notice wording is live. Nothing here is entered in the hackathon as work done on the day | Pass | Pass |
+| Development workflow | Clarify, then plan, then build; technology in the plan; trial rule; hackathon line | Five clarifications are recorded in the spec. The trip agent opens to no one until its notice wording is live (no trial: it opens in the Malaysia release). Nothing here is entered in the hackathon as work done on the day | Pass | Pass |
 
 No unjustified violations. Two things need the owner before a release, and both are listed under "Only the owner can do".
 
@@ -136,39 +136,39 @@ tests/
 
 ## Stages
 
-Dates assume building starts on 24 November. Stages 1 and 2 share no files and run side by side.
+The stages go in this order. Stages 1 and 2 share no files and run side by side.
 
-| Stage | What ships | Proven by | By |
-|---|---|---|---|
-| 0. Ground | Constitution 3.0.0 and this spec and plan landed. Both region files load. `malaysia-west.json` with towns, name languages, categories, calendar, fact list and trip numbers. The road table built. Notice and terms wording drafted in English and Malay for the owner | Region tests; the owner's read | 26 Nov |
-| 1. One map, more coverage | Places load by view; town markers when zoomed out; a place found across regions; search, sitemap and `llms.txt` cover both; names in more scripts. Malaysian towns seeded on dev, looked at, then on production. Notice live, region switched on | [quickstart.md](./quickstart.md) Stage 1 | 3 Dec |
-| 2. The engine | `src/lib/trip/` with the 20 test parties, five seeds each, the one-answer pairs and the change tests. No page yet | Stage 2 | 4 Dec |
-| 3. The trial | Reports on place pages. The questions, the party on the device, the plan page with reasons and "not checked", turns, draw another, pins, done and skipped. `trips.plan`, `trips.interpret`, the trial flag. **In the owner's hands** | Stage 3 | 13 Dec |
-| 4. On the road | Changing a plan in words and by button, undo, the list of changes, the private link | Stage 4 | 18 Dec, then fixes only |
-| The trip | 20 to 24 December | `validation-log.md` | |
-| 5. After | Facts from found posts in Malaysia. Inviting a traveller to answer for themselves. The after-trip page, the kept party and what Noren noticed. Opening beyond the trial, with notice wording for trips | To be planned from what the trip shows | January |
+| Stage | What ships | Proven by |
+|---|---|---|
+| 0. Ground | Constitution 3.0.0 and this spec and plan landed. Both region files load. `malaysia-west.json` with towns, name languages, categories, calendar, fact list and trip numbers. The road table built. Notice and terms wording drafted in English and Malay for the owner | Region tests; the owner's read |
+| 1. One map, more coverage | Places load by view; town markers when zoomed out; a place found across regions; search, sitemap and `llms.txt` cover both; names in more scripts. Malaysian towns seeded on dev, looked at, then on production | [quickstart.md](./quickstart.md) Stage 1 |
+| 2. The engine | `src/lib/trip/` with the 20 test parties, five seeds each, the one-answer pairs and the change tests. No page yet | Stage 2 |
+| 3. The planner | Reports on place pages. The questions, the party on the device, the plan page with reasons and "not checked", turns, draw another, pins, done and skipped. `trips.plan`, `trips.interpret`, the region switch | Stage 3 |
+| 4. On the road | Changing a plan in words and by button, undo, the list of changes, the private link | Stage 4 |
+| Release | One release switches Malaysia on, turns reports on and opens the trip agent to every signed-in member, with the notice and terms live (no trial; see `tasks.md`) | `validation-log.md` |
+| 5. After | Facts from found posts in Malaysia. Inviting a traveller to answer for themselves. The after-trip page, the kept party and what Noren noticed. Notice wording for trips | To be planned from what the first real trips show |
 
 If time runs short, cut in this order and say so: follow-up questions (FR-308), paired stops for a traveller who is bored by another's turn (User Story 4, scenario 2), typed changes (the buttons stay), the private link.
 
 ## Only the owner can do
 
 1. **Read the constitution's new wording** (Principles III, IV, V and the two new privacy bullets) before it lands.
-2. **The notice and terms for Malaysia, and the position on Malaysia's data protection act** (`TODO(PDPA_POSITION)`). A draft comes in Stage 0. This is on the path to 3 December.
+2. **The notice and terms for Malaysia, and the position on Malaysia's data protection act** (`TODO(PDPA_POSITION)`). A draft comes in Stage 0. This is on the path to the release.
 3. **Confirm the reading in research R10**: a place known to meet someone's must-have is drawn more often than an unchecked one.
 4. **How far to seed with Overture** (research R5), and a look at the Convex plan's usage before the seed runs, given the warning of 15 November.
 5. **A Malay speaker to read the Malay notice and the fact list's wording**, if one is to hand. Otherwise they ship labelled as unreviewed.
-6. **Who is on the trial**, and the family trying it between 13 and 19 December.
+6. **A real party to try the planner** and say what was wrong with it.
 7. **Whether to collect public posts for the Malaysian towns** (Stage 5), which costs money.
-8. **Fifteen minutes with Mindtrip** and a made-up mixed family, since it is the nearest thing to this and nobody has tried it for us (`research/10`).
+8. **Fifteen minutes with Mindtrip** and a made-up mixed party, since it is the nearest thing to this and nobody has tried it for us (`research/10`).
 
 ## Risks
 
-- **The legal wording is on the path to the trip.** If it slips, Stage 3 can still be tried on the dev deployment's data, but the family's stories and reports cannot go public in Malaysia until it is live.
-- **Most checks will read "not checked" on this trip.** The corridor has almost no accessibility or halal records (`research/12`). The plan says so plainly, the family's own reports are the first records, and SC-304 tests that Noren does not pretend.
-- **The roads will be busy.** 20 to 24 December is inside the school holidays. Estimates are for an ordinary day, the page says so, and each drive opens in the person's maps app. What the estimates got wrong is part of the field test.
+- **The legal wording is on the path to the release.** If it slips, Stage 3 can still be tried on the dev deployment's data, but members' stories and reports cannot go public in Malaysia until it is live.
+- **Most checks will read "not checked" at first.** The corridor has almost no accessibility or halal records (`research/12`). The plan says so plainly, members' own reports are the first records, and SC-304 tests that Noren does not pretend.
+- **The roads will be busy on some days.** School holidays and the days before festivals fill them. Estimates are for an ordinary day, the page says so, and each drive opens in the person's maps app. What the estimates got wrong is part of what real trips show.
 - **Listings in Malaysia may be stale**, above all those from Overture. They are labelled, "Still here" confirms them, and a stop whose place is gone can be redrawn.
-- **Three weeks.** Stages 1 and 2 are independent, the engine needs no page to be tested, and the cut order above is agreed in advance.
-- **Nobody has shown that deeper questions make a family happier** (`research/11`). The record of what the family changes (SC-310) is how the owner will know.
+- **A short build.** Stages 1 and 2 are independent, the engine needs no page to be tested, and the cut order above is agreed in advance.
+- **Nobody has shown that deeper questions make a party happier** (`research/11`). The record of what a party changes (SC-310) is how the owner can know.
 
 ## Complexity Tracking
 
