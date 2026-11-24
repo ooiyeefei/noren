@@ -28,6 +28,17 @@ import { placeUiMessages } from "@/lib/i18n/messages/place-ui";
 import { LatestStories } from "./latest-stories";
 import type { LatestStoryLike, PublicRegionProps, toHomeModel } from "./mapping";
 
+/**
+ * The page's heading: the name of the region the map is looking at, or no place name when it looks at
+ * none that is on. Nagasaki reads exactly as `exploreTitle` does.
+ */
+export function exploreHeading(locale: Locale, regionName: string | null): string {
+  const m = messagesFor(publicMessages, locale);
+  return regionName === null
+    ? m.exploreTitlePlain
+    : format(m.exploreTitleIn, { region: regionName });
+}
+
 export function PublicLoading({ locale }: { locale: Locale }) {
   const m = messagesFor(publicMessages, locale);
   return (
@@ -65,6 +76,7 @@ export function HomeView({
   fitTo,
   zoomedOut,
   towns,
+  heading,
   onShowMore,
   onSelect,
   onLocate,
@@ -99,6 +111,8 @@ export function HomeView({
   /** The map is zoomed out too far to load places: it shows `towns` instead. */
   zoomedOut?: boolean;
   towns?: readonly TownMarker[];
+  /** The page heading; the home region's while the map has not said where it looks. */
+  heading?: string;
   onShowMore?(): void;
   onSelect?(id: string): void;
   onLocate?(): void;
@@ -213,7 +227,7 @@ export function HomeView({
       >
         <div ref={topOverlay} className="pointer-events-auto absolute inset-x-3 top-3 lg:contents">
           <h1 className="sr-only font-display text-[28px] leading-tight lg:not-sr-only lg:mx-5 lg:mt-5 lg:mb-2">
-            {m.exploreTitle}
+            {heading ?? m.exploreTitle}
           </h1>
           {searchAndChips}
         </div>

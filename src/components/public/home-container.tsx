@@ -29,8 +29,14 @@ import {
 import { cellsForView } from "@/lib/geo/geohash";
 import { messagesFor, type Locale } from "@/lib/i18n";
 import { shellMessages } from "@/lib/i18n/messages/shell";
-import { mergeLoaded, openingBounds, townMarkers } from "@/components/map/map-helpers";
-import { HomeView, PublicLoading } from "./home-view";
+import {
+  mergeLoaded,
+  openingBounds,
+  regionAtCentre,
+  townMarkers,
+} from "@/components/map/map-helpers";
+import { useReportRegionName } from "@/components/layout/region-name";
+import { HomeView, PublicLoading, exploreHeading } from "./home-view";
 import { toHomeModel, type PlaceSummaryLike, type PublicRegionProps } from "./mapping";
 import { useToday } from "./use-today";
 
@@ -174,6 +180,12 @@ function HomeQuery({
     () => (zoomedOut && coverage ? townMarkers(coverage, locale, region.defaultLocale) : []),
     [zoomedOut, coverage, locale, region.defaultLocale],
   );
+  // The heading and the header follow the map: the region its centre is inside, or no place name.
+  // Until the map reports a view it is looking at the home region.
+  const looking =
+    view === null ? region : regionAtCentre(view.center, regions ?? { [region.regionId]: region });
+  const lookingName = looking === null ? null : looking.regionName;
+  useReportRegionName(lookingName);
   const latest = useQuery(api.stories.latest, { regionId: region.regionId });
   const today = useToday();
   const neighbourhoods = useQuery(
@@ -244,6 +256,7 @@ function HomeQuery({
       onViewChange={onViewChange}
       zoomedOut={zoomedOut}
       towns={towns}
+      heading={lookingName === undefined ? undefined : exploreHeading(locale, lookingName)}
       fitTo={fitTo}
       rowLimit={rowLimit}
       onShowMore={() => setRowLimit((limit) => limit + 50)}

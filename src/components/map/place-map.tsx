@@ -24,6 +24,7 @@ import {
   attributionText,
   boundsFor,
   isWorkerFailure,
+  layoutTowns,
   MAPLIBRE_WORKER_PATH,
   normalisePoint,
   markerPresentation,
@@ -408,20 +409,38 @@ export function PlaceMap({
   useEffect(() => {
     if (!runtime?.isActive() || !isExplore || !zoomedOut || !towns?.length) return;
     const { map, lib } = runtime;
-    const placed = towns.map((town) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = town.label;
-      button.dataset.townId = town.id;
-      button.className =
-        "min-h-11 rounded-full border border-line bg-white px-4 text-[15px] font-medium text-kon shadow-[var(--shadow-float)] focus-visible:outline-2 focus-visible:outline-offset-2";
-      button.addEventListener("click", (event) => {
-        event.stopPropagation();
-        map.flyTo({ center: [town.lng, town.lat], zoom: Math.max(map.getZoom(), TOWN_ZOOM) });
-      });
-      return new lib.Marker({ element: button }).setLngLat([town.lng, town.lat]).addTo(map);
-    });
+    const placed = new Map<string, InstanceType<typeof lib.Marker>>();
+    const draw = () => {
+      // Only the towns whose buttons do not cover each other are in the page at this zoom; the rest
+      // are not rendered at all, so a screen reader does not find a button nobody can see.
+      const shown = new Map(layoutTowns(towns, map.getZoom()).map((town) => [town.id, town]));
+      for (const [id, marker] of placed) {
+        if (shown.has(id)) continue;
+        marker.remove();
+        placed.delete(id);
+      }
+      for (const [id, town] of shown) {
+        if (placed.has(id)) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = town.label;
+        button.dataset.townId = town.id;
+        button.className =
+          "min-h-11 rounded-full border border-line bg-white px-4 text-[15px] font-medium text-kon shadow-[var(--shadow-float)] focus-visible:outline-2 focus-visible:outline-offset-2";
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          map.flyTo({ center: [town.lng, town.lat], zoom: Math.max(map.getZoom(), TOWN_ZOOM) });
+        });
+        placed.set(
+          id,
+          new lib.Marker({ element: button }).setLngLat([town.lng, town.lat]).addTo(map),
+        );
+      }
+    };
+    draw();
+    map.on("moveend", draw);
     return () => {
+      map.off("moveend", draw);
       placed.forEach((marker) => marker.remove());
     };
   }, [runtime, isExplore, zoomedOut, towns]);
