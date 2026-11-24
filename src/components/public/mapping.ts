@@ -132,17 +132,18 @@ export type LatestStoryLike = {
   translations?: { lang: string; text: string }[];
   addedAt: number;
 };
-export type StoryFeedEntry = { id: string; addedAt: number } & (
+export type StoryFeedEntry = { id: string; addedAt: number } &
   /** One person's card: their moments here, oldest first. `addedAt` is the newest one's. */
-  | { kind: "written"; authorName: string; moments: readonly WrittenStoryLike[] }
-  | {
-      kind: "post";
-      canRemove: boolean;
-      sharedBy?: string;
-      source: EmbedSourceView;
-      outboundHref?: string;
-    }
-);
+  (
+    | { kind: "written"; authorName: string; moments: readonly WrittenStoryLike[] }
+    | {
+        kind: "post";
+        canRemove: boolean;
+        sharedBy?: string;
+        source: EmbedSourceView;
+        outboundHref?: string;
+      }
+  );
 type NameRegion = Pick<PublicRegionProps, "nameFallback" | "defaultLocale">;
 
 export function publicRegionProps(region: RegionConfig, locale: Locale): PublicRegionProps {
@@ -188,13 +189,16 @@ export function toHomeModel(
   places: readonly PlaceSummaryLike[],
   locale: Locale,
   region: NameRegion & Pick<PublicRegionProps, "categories">,
+  /** Every region that is on, by id: a place is named by its own region's rules, when it is here. */
+  regions?: Readonly<Record<string, NameRegion & Pick<PublicRegionProps, "categories">>>,
 ) {
   const walkthrough: PlaceListItem[] = [];
   const placesList: PlaceListItem[] = [];
   const markers: MapMarker[] = [];
-  const categories = categoryOptions(region, locale);
   for (const place of places) {
-    const heading = placeHeading(place.names, locale, region);
+    const own = regions?.[place.regionId] ?? region;
+    const categories = categoryOptions(own, locale);
+    const heading = placeHeading(place.names, locale, own);
     const item: PlaceListItem = {
       id: String(place._id),
       href: localePath(locale, `/places/${encodeURIComponent(place.slug)}`),
@@ -207,7 +211,7 @@ export function toHomeModel(
       names: place.names.map((name) => name.value),
       category: place.category,
       pin: place.pin,
-      categoryLabel: place.category ? labelForCategory(region, place.category, locale) : undefined,
+      categoryLabel: place.category ? labelForCategory(own, place.category, locale) : undefined,
       categoryUnreviewed: categories.find((entry) => entry.key === place.category)?.unreviewed,
     };
     (place.isMock ? walkthrough : placesList).push(item);
