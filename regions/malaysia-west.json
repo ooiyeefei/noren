@@ -1332,6 +1332,15 @@
         },
         "source": "Ministry of Education 2026 school calendar and Cabinet Division HKA-2026.pdf. Expected busy day.",
         "verified": false
+      },
+      {
+        "date": "2027-02-05",
+        "why": {
+          "en": "The eve of Chinese New Year: heavy traffic out of the cities",
+          "ja": "旧正月の前日。都市から出る車で道が混みます"
+        },
+        "source": "Cabinet Division HKA-2027.pdf, Chinese New Year on 6 February 2027. Expected busy day.",
+        "verified": false
       }
     ],
     "weeklyRest": [

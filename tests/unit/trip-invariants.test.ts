@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { anchorsFor, planTrip } from "@/lib/trip";
 import type { Candidate, KeptStop, Plan, TripRequest } from "@/lib/trip/types";
 import { checkPlan, observe, stopsOf, type Fault } from "../fixtures/trip-check";
-import { PARTIES, SEEDS, ownerRoute, setParty, traveller } from "../fixtures/trip-parties";
+import { PARTIES, SEEDS, sampleRoute, setParty, traveller } from "../fixtures/trip-parties";
 import { PLACES, REGION, haversineMetres, withRankingFields, world } from "../fixtures/trip-world";
 
-// SC-302: twenty parties on the owner's route, five seeds each, a hundred plans. Invariants 1 to 5,
+// SC-302: twenty parties on the sample route, five seeds each, a hundred plans. Invariants 1 to 5,
 // 9 and 11 of contracts/engine.md hold on every one, judged by tests/fixtures/trip-check.ts, which
 // is written apart from the engine's own checker. One fault is a failure.
 
@@ -53,7 +53,7 @@ describe("invariants 1 to 5 on a hundred plans", () => {
       });
 
       it.each([...SEEDS])("seed %s: the plan is made and is not empty", (seed) => {
-        // Every owner-route party can be driven inside its limit or its guess, so a plan with no
+        // Every sample-route party can be driven inside its limit or its guess, so a plan with no
         // days would pass the checker for nothing.
         const { plan } = cached(index, seed);
         expect(plan.days).toHaveLength(5);
@@ -161,7 +161,7 @@ describe("invariant 11: nothing is ranked", () => {
 });
 
 describe("invariant 5: kept stops", () => {
-  const request = ownerRoute(
+  const request = sampleRoute(
     setParty([
       traveller("t1", "adult", { rules: ["step-free"], likes: ["history", "food"] }),
       traveller("t2", "adult", { likes: ["coffee"] }),

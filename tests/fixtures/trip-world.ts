@@ -15,8 +15,8 @@ export const REGION = malaysiaWest as unknown as RegionTripSettings;
 
 /** The date the plans are made on in the fixtures. The engine has no clock. */
 export const TODAY = "2026-12-01";
-/** The first day of the owner's trip. */
-export const TRIP_START = "2026-12-20";
+/** The first day of the sample trip. */
+export const TRIP_START = "2026-12-13";
 
 const METRES_PER_DEGREE = 111_320;
 
@@ -65,12 +65,12 @@ const TOWN_COUNTS: Record<string, number> = {
 };
 const PLACES_PER_ROAD_POINT = 4;
 
-// Reports are dated against the trip start 2026-12-20 and the age limit of 365 days.
+// Reports are dated against the trip start 2026-12-13 and the age limit of 365 days.
 const FRESH_FROM = "2026-06-01";
 const FRESH_SPAN_DAYS = 175;
 const OLD_DAY = "2025-10-05"; // 14 months before the trip
-const JUST_FRESH_DAY = "2025-12-20"; // exactly 365 days before 2026-12-20: still fresh
-const JUST_OLD_DAY = "2025-12-19"; // 366 days before: past the limit
+const JUST_FRESH_DAY = "2025-12-13"; // exactly 365 days before 2026-12-13: still fresh
+const JUST_OLD_DAY = "2025-12-12"; // 366 days before: past the limit
 
 function offsetPoint(centre: LatLng, radiusMetres: number, rng: () => number): LatLng {
   const distance = radiusMetres * Math.sqrt(rng());
