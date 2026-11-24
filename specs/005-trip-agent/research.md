@@ -112,7 +112,7 @@ Decisions for [plan.md](./plan.md). Code references were read on 23 Nov 2026 at 
 
 ## R18. How it is tested
 
-- **Decision**: Fixtures of 20 made-up parties on the sample route, each planned with five seeds. Code checks every plan against the engine's invariants ([contracts/engine.md](./contracts/engine.md)). Pairs that differ in one answer are compared stop by stop with the seed fixed. A scripted model (`tests/fixtures/planner.ts:271`) covers the interpretation step. Convex functions are tested with `convex-test`. Pages are tested on the dev deployment. The owner's own trip is the field test, and the list of changes the family makes is its result (SC-310).
+- **Decision**: Fixtures of 20 made-up parties on the sample route, each planned with five seeds. Code checks every plan against the engine's invariants ([contracts/engine.md](./contracts/engine.md)). Pairs that differ in one answer are compared stop by stop with the seed fixed. A scripted model (`tests/fixtures/planner.ts:271`) covers the interpretation step. Convex functions are tested with `convex-test`. Pages are tested on the dev deployment. Real trips are the field test, and the list of changes a party makes is the result (SC-310).
 - **Rationale**: The cheapest strong test of "personalised" is the counterfactual one, with graders written in code and several seeds because the draw is random (`research/11`, section 6). Templates: `tests/unit/draw.test.ts`, `convex/connector.test.ts`, `tests/unit/planner.test.ts`.
 
 ## R19. Cost and limits
