@@ -37,7 +37,7 @@ export function DriveRow({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-kamenozoki p-3">
       <Car aria-hidden="true" className="size-5 shrink-0" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[55%] flex-1">
         <p className="font-bold break-words">{format(m.driveFromTo, { from: from.name, to: to.name })}</p>
         <p className="text-[15px]">
           {format(m.driveEstimate, {

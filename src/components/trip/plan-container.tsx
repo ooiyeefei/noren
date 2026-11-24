@@ -1,7 +1,6 @@
 "use client";
 
 import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
-import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ErrorMessage } from "@/components/layout/error-message";
@@ -9,52 +8,27 @@ import { FactTickList } from "@/components/facts/fact-tick-list";
 import type { FactVocabularyItem } from "@/components/facts/fact-list";
 import { PlaceCheck } from "@/components/place/place-check";
 import { useShownAs } from "@/components/place/use-shown-as";
-import { displayName, categoryLabel } from "@/lib/connector/present";
+import { displayName } from "@/lib/connector/present";
 import { readLocation } from "@/lib/collection/location";
 import { format, localePath, messagesFor, type Locale } from "@/lib/i18n";
 import { factMessages } from "@/lib/i18n/messages/facts";
 import { tripMessages } from "@/lib/i18n/messages/trip";
-import type { PlannerQuote } from "@/lib/planner/reply";
 import { getRegionConfig } from "@/lib/region/registry";
 import { recordChange, type StoredParty, type StoredTrip } from "@/lib/trip/storage";
 import { buildTripRequest, travellerLabels } from "@/lib/trip/snapshot";
 import { fillGuesses } from "@/lib/trip/request";
-import type {
-  ChangeOp,
-  KeptStop,
-  Pin,
-  Plan,
-  RegionTripSettings,
-  Stop,
-} from "@/lib/trip/types";
+import type { ChangeOp, KeptStop, Pin, Plan, RegionTripSettings, Stop } from "@/lib/trip/types";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { PlanView, type NewPin, type PlaceChoice, type StoredPlan } from "./plan-view";
+import { PlanView, type PlaceChoice, type StoredPlan } from "./plan-view";
 import { quietButtonClass } from "./route-step";
-import type { RestsOnDetail, StopInfo, StopLookup } from "./stop-card";
+import type { StopLookup } from "./stop-card";
+import { stopInfoFrom } from "./stop-info";
 import { patchTrip, useTrips, withDays, type TripPageRegion } from "./use-trips";
 
 // The plan page, wired. The plan, its seed and the organiser's changes live on this phone. What a
 // place is called, its quotes and what a met check rests on are read afresh each time the page is
 // open, and are never written to the device, so a story that is taken down leaves at once.
-
-type RawStop = {
-  placeId: string;
-  slug: string;
-  names: { lang: string; script: string; value: string; isPrimary: boolean }[];
-  category?: string;
-  pin: { lat: number; lng: number } | null;
-  confirmed: boolean;
-  quotes?: PlannerQuote[];
-  rests?: Record<string, RestsOnDetail>;
-  hours?: { text: string; source: string };
-};
-
-// `trips.stops` is the server's query for an open plan; it is not in the generated API until the
-// next codegen, so it is referenced by name.
-const stopsQuery = makeFunctionReference<"query", { placeIds: string[] }, (RawStop | null)[]>(
-  "trips:stops",
-);
 
 function useOnline(): boolean {
   return useSyncExternalStore(
@@ -112,22 +86,6 @@ export function planStops(plan: Pick<Plan, "days">): Stop[] {
   return plan.days.flatMap((d) => d.items.filter((i): i is Stop => i.kind === "stop"));
 }
 
-function toInfo(raw: RawStop, regionId: string, locale: Locale): StopInfo {
-  const region = getRegionConfig(regionId);
-  const named = region ? displayName({ names: raw.names as Parameters<typeof displayName>[0]["names"] }, region) : (raw.names[0]?.value ?? "");
-  const category = region ? categoryLabel(region, raw.category)?.[locale] : undefined;
-  return {
-    name: named || raw.slug,
-    category,
-    slug: raw.slug,
-    pin: raw.pin,
-    confirmed: raw.confirmed,
-    quotes: raw.quotes ?? [],
-    hours: raw.hours,
-    rests: raw.rests ?? {},
-  };
-}
-
 function StopTools({
   locale,
   regionId,
@@ -170,7 +128,9 @@ function StopTools({
           className="rounded-[10px] border border-line"
           onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
         >
-          <summary className="min-h-11 cursor-pointer px-4 py-2 font-bold">{factText.tellUs}</summary>
+          <summary className="min-h-11 cursor-pointer px-4 py-2 font-bold">
+            {factText.tellUs}
+          </summary>
           <div className="px-4 pb-4">
             {open && <TellUs locale={locale} placeId={id} vocabulary={vocabulary} />}
           </div>
@@ -271,7 +231,6 @@ export function PlanContainer({
   const [wantPlaces, setWantPlaces] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const started = useRef<string | null>(null);
-  const known = useRef(new Map<string, RawStop | null>());
   // The organiser's names for pins added in this visit, until the change is written to the device.
   const newPins = useRef(new Map<string, string>());
   const settings = region as unknown as RegionTripSettings;
@@ -287,10 +246,9 @@ export function PlanContainer({
       ]
     : [];
   const stopRows = useQuery(
-    stopsQuery,
+    api.trips.stops,
     isAuthenticated && ids.length > 0 ? { placeIds: ids } : "skip",
   );
-  if (stopRows) ids.forEach((placeId, i) => known.current.set(placeId, stopRows[i] ?? null));
 
   async function makePlan(next: StoredTrip, from: StoredParty, fresh: boolean) {
     setBusy(true);
@@ -337,7 +295,10 @@ export function PlanContainer({
   }, [trip?.id, trip?.plan, trip?.status, trip?.startDate, update]);
 
   const back = (
-    <Link href={localePath(locale, "/trip")} className="inline-flex min-h-11 items-center text-ai underline">
+    <Link
+      href={localePath(locale, "/trip")}
+      className="inline-flex min-h-11 items-center text-ai underline"
+    >
       {m.backToTrips}
     </Link>
   );
@@ -395,7 +356,13 @@ export function PlanContainer({
     setProblem(undefined);
     try {
       const request = buildTripRequest(trip, party, settings, {
-        keep: { stops: keepStops(trip.plan, trip.plan.done, replaced.map((r) => r.slot)) },
+        keep: {
+          stops: keepStops(
+            trip.plan,
+            trip.plan.done,
+            replaced.map((r) => r.slot),
+          ),
+        },
         ops,
       });
       const result = await plan({ request, seed: trip.seed });
@@ -442,9 +409,9 @@ export function PlanContainer({
   }
 
   const stopInfoFor = (placeId: string): StopLookup => {
-    const raw = stopRows ? (stopRows[ids.indexOf(placeId)] ?? null) : known.current.get(placeId);
+    const raw = stopRows ? (stopRows[ids.indexOf(placeId)] ?? null) : undefined;
     if (raw === null) return { state: "gone" };
-    if (raw) return { state: "ready", info: toInfo(raw, regionId, locale) };
+    if (raw) return { state: "ready", info: stopInfoFrom(raw, regionId, locale) };
     return !online || !isAuthenticated ? { state: "offline" } : { state: "loading" };
   };
   const pinById = (pinId: string) => trip.pins.find((p) => p.id === pinId);
@@ -506,7 +473,10 @@ export function PlanContainer({
               if (!current?.plan) return d;
               const updated = recordChange(
                 current,
-                { plan: { ...current.plan, done: [...current.plan.done, slot] }, status: "under_way" },
+                {
+                  plan: { ...current.plan, done: [...current.plan.done, slot] },
+                  status: "under_way",
+                },
                 { at: Date.now(), saidAs: m.doneStop, ops: [], moved: [{ slot, why: "done" }] },
               );
               return { ...d, trips: d.trips.map((t) => (t.id === trip.id ? updated : t)) };
@@ -539,9 +509,7 @@ export function PlanContainer({
             newPins.current.set(full.id, pin.label);
             void change([{ op: "add_pin", pin: full }], m.pinSave);
           }}
-          onReplan={
-            done.length === 0 ? () => void makePlan(trip, party, true) : undefined
-          }
+          onReplan={done.length === 0 ? () => void makePlan(trip, party, true) : undefined}
         />
       )}
     </PlaceListLoader>

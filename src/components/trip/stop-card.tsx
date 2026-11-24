@@ -104,6 +104,11 @@ export function whyLine(
   }
 }
 
+/** "instagram" as a reader would write it. */
+function platformName(platform: string): string {
+  return platform.charAt(0).toUpperCase() + platform.slice(1);
+}
+
 function slugWords(slug: string): string {
   return slug
     .split("-")
@@ -123,13 +128,25 @@ function Checks({
   info: StopInfo | undefined;
 }) {
   const m = messagesFor(tripMessages, locale);
-  const met = stop.checks.flatMap((c) => (c.verdict === "met" ? [c] : []));
-  const unknown = stop.checks.flatMap((c) => (c.verdict === "not_known" ? [c] : []));
   const reasons = {
     no_record: m.reasonNoRecord,
     too_old: m.reasonTooOld,
     not_recorded_here: m.reasonNotRecorded,
   };
+  // Once the place has been read afresh, a check whose record has left is not a check any more.
+  const withdrawn = (c: Stop["checks"][number]) =>
+    c.verdict === "met" &&
+    c.restsOn.kind !== "owner" &&
+    info !== undefined &&
+    (c.restsOn.factId === undefined || info.rests[c.restsOn.factId] === undefined);
+  const met = stop.checks.flatMap((c) => (c.verdict === "met" && !withdrawn(c) ? [c] : []));
+  const unknown = stop.checks.flatMap((c) =>
+    c.verdict === "not_known"
+      ? [{ rule: c.rule, reason: reasons[c.reason] }]
+      : withdrawn(c)
+        ? [{ rule: c.rule, reason: m.reasonWithdrawn }]
+        : [],
+  );
   return (
     <>
       {met.length > 0 && (
@@ -173,10 +190,10 @@ function Checks({
                             rel="noopener noreferrer nofollow"
                             className="text-ai underline"
                           >
-                            {format(m.checkedPostFrom, { platform: rests.platform })}
+                            {format(m.checkedPostFrom, { platform: platformName(rests.platform) })}
                           </a>
                         ) : (
-                          format(m.checkedPostFrom, { platform: rests.platform })
+                          format(m.checkedPostFrom, { platform: platformName(rests.platform) })
                         )}
                         {rests.day ? `, ${factDate(rests.day, locale)}` : ""}
                       </span>
@@ -196,7 +213,7 @@ function Checks({
               <li key={check.rule}>
                 {format(m.notCheckedLine, {
                   rule: ruleTagLabel(check.rule, locale),
-                  reason: reasons[check.reason],
+                  reason: check.reason,
                 })}
               </li>
             ))}
@@ -272,7 +289,7 @@ export function StopCard(props: StopCardProps): React.JSX.Element {
       )}
 
       {!isSpot && !gone && (
-        <section aria-label={m.quotesHeading} className="space-y-2">
+        <div className="space-y-2">
           {lookup.state === "offline" && <p className="text-[15px]">{m.quotesNeedConnection}</p>}
           {lookup.state === "loading" && (
             <p role="status" className="text-[15px] text-muted-foreground">
@@ -304,7 +321,7 @@ export function StopCard(props: StopCardProps): React.JSX.Element {
               )}
             </p>
           )}
-        </section>
+        </div>
       )}
 
       {!gone && <Checks locale={locale} stop={stop} info={info} />}
