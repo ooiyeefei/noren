@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OwnWordsBox, type OwnWordsBoxProps } from "@/components/trip/own-words-box";
 import { applyProposal, matchTraveller, proposalText } from "@/components/trip/own-words-apply";
 import { PlaceCheck } from "@/components/place/place-check";
+import { approveFirstPlan, takeFirstPlanApproval } from "@/components/trip/plan-consent";
 import { keepStops } from "@/components/trip/plan-container";
 import { PlanView, type PlanViewProps } from "@/components/trip/plan-view";
 import type { StopInfo, StopLookup } from "@/components/trip/stop-card";
@@ -191,6 +192,25 @@ const memoryDevice = () => {
 };
 
 describe("the questions", () => {
+  it("authorizes only the trip whose plan button was pressed, once", () => {
+    expect(takeFirstPlanApproval("trip-one")).toBe(false);
+    approveFirstPlan("trip-one");
+    expect(takeFirstPlanApproval("trip-two")).toBe(false);
+    expect(takeFirstPlanApproval("trip-one")).toBe(true);
+    expect(takeFirstPlanApproval("trip-one")).toBe(false);
+  });
+
+  it("requires a fresh click after the plan approval expires", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      approveFirstPlan("trip-one");
+      now.mockReturnValue(61_000);
+      expect(takeFirstPlanApproval("trip-one")).toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("can all be skipped, in any order, with Plan now on every step", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const m = tripMessages[locale];
@@ -198,6 +218,8 @@ describe("the questions", () => {
         const html = render(<NewTripView {...newTripProps({ locale, step })} />);
         expect(html).toContain(step === "check" ? m.readbackConfirm : `>${m.planNow}<`);
         expect(html).toContain(m.planNow.slice(0, 3));
+        expect(text(html)).toContain(m.planSendConsent);
+        expect(text(html)).toContain(m.partyConsent);
         if (step !== "check") expect(html).toContain(`>${m.skip}<`);
         // Every step can be visited from the step list, so the order is the organiser's.
         for (const label of [m.stepRoute, m.stepPurpose, m.stepParty, m.stepTravel, m.stepCheck]) {
@@ -959,6 +981,13 @@ describe("the own-words box", () => {
     expect(html).toContain(tripMessages.en.ownNoticeAi);
     expect(render(<OwnWordsBox {...box({ noticeSeen: false })} />)).not.toContain("<textarea");
     expect(render(<OwnWordsBox {...box()} />)).toContain("<textarea");
+    for (const locale of SUPPORTED_LOCALES) {
+      const shown = text(render(<OwnWordsBox {...box({ locale, voice: () => <p>Recorder</p> })} />));
+      expect(shown).toContain(tripMessages[locale].voiceSendConsent);
+      expect(shown.indexOf(tripMessages[locale].voiceSendConsent)).toBeLessThan(shown.indexOf("Recorder"));
+      expect(shown).toContain(tripMessages[locale].ownSendConsent);
+      expect(shown).toContain(tripMessages[locale].partyConsent);
+    }
   });
 
   it("is accessible, and in Japanese has no English showing", () => {
@@ -1216,6 +1245,8 @@ describe("the change page", () => {
     expect(first).toContain(tripMessages.en.ownNoticeAi);
     expect(first).not.toContain("What changed?");
     const seen = text(render(<ChangeWords {...base} noticeSeen />));
+    expect(seen).toContain(tripMessages.en.changeWordsSendConsent);
+    expect(seen).toContain(tripMessages.en.partyConsent);
     expect(seen).toContain("What changed?");
     expect(seen).toContain("Nothing changes until you say yes");
     expect(seen).toContain("The buttons above always work");

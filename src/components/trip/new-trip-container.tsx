@@ -11,8 +11,9 @@ import { api } from "../../../convex/_generated/api";
 import { applyProposal } from "./own-words-apply";
 import { OwnWordsBox } from "./own-words-box";
 import { nextKey, PartyStep } from "./party-step";
+import { approveFirstPlan, PlanConsentButton } from "./plan-consent";
 import { PurposeStep } from "./purpose-step";
-import { RouteStep, buttonClass, quietButtonClass } from "./route-step";
+import { RouteStep, quietButtonClass } from "./route-step";
 import { RulesReadback } from "./rules-readback";
 import { TravelStep } from "./travel-step";
 import {
@@ -178,9 +179,9 @@ export function NewTripView(props: NewTripViewProps): React.JSX.Element {
           </button>
         )}
         {step !== "check" && (
-          <button type="button" className={`${buttonClass} sm:ml-auto`} onClick={props.onPlan}>
-            {m.planNow}
-          </button>
+          <div className="w-full">
+            <PlanConsentButton locale={locale} label={m.planNow} onClick={props.onPlan} />
+          </div>
         )}
       </div>
     </div>
@@ -295,6 +296,7 @@ export function NewTripContainer({
           setProblem("needs_route");
           return;
         }
+        approveFirstPlan(trip.id);
         router.push(localePath(locale, `/trip/${trip.id}`));
       }}
     />

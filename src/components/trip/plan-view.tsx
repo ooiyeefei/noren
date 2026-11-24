@@ -435,6 +435,9 @@ export function PlanView(props: PlanViewProps): React.JSX.Element {
           {m.planFinished}
         </p>
       )}
+      <p className="max-w-prose text-[15px] text-muted-foreground">
+        {m.changeSendConsent} {m.partyConsent}
+      </p>
       <UnmetBanner
         locale={locale}
         tripId={props.tripId}

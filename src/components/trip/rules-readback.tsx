@@ -4,7 +4,8 @@ import { format, messagesFor, type Locale } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import type { StoredParty } from "@/lib/trip/storage";
 import { needLabel, ruleTagLabel } from "@/lib/trip/vocabulary";
-import { buttonClass, quietButtonClass } from "./route-step";
+import { PlanConsentButton } from "./plan-consent";
+import { quietButtonClass } from "./route-step";
 
 /**
  * The party's must-haves, grouped by the rule and not by the person, for the organiser to confirm
@@ -75,10 +76,8 @@ export function RulesReadback({
           </ul>
         </section>
       )}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className={buttonClass} onClick={onConfirm}>
-          {m.readbackConfirm}
-        </button>
+      <div className="space-y-3">
+        <PlanConsentButton locale={locale} label={m.readbackConfirm} onClick={onConfirm} />
         <button type="button" className={quietButtonClass} onClick={onChange}>
           {m.readbackChange}
         </button>

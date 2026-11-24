@@ -44,6 +44,12 @@ export const tripMessages = defineMessages({
     skip: "Skip this",
     next: "Next",
     planNow: "Plan now",
+    planSendConsent: "By pressing the plan button, you agree to send your route, days and group details without names to Noren’s server in Australia to make your plan. Needs you include may reveal health information or religious beliefs.",
+    changeSendConsent: "By pressing a button that updates the plan, you agree to send your trip and group details without names to Noren’s server in Australia to update it. Needs you include may reveal health information or religious beliefs.",
+    ownSendConsent: "By pressing “Read what I wrote”, you agree to send these words through Noren’s server in Australia to its planning AI service for suggestions. Your words may reveal health information or religious beliefs.",
+    changeWordsSendConsent: "By pressing “Read what I wrote”, you agree to send these words and a short outline of the plan through Noren’s server in Australia to its planning AI service for suggestions. Your words may reveal health information or religious beliefs.",
+    voiceSendConsent: "If you use Noren’s recorder, agreeing to speech recognition lets Noren send the recording through Australia to an AI speech service abroad to turn it into text. Your recording may reveal health information or religious beliefs.",
+    partyConsent: "Share another traveller’s personal details only with their agreement. For anyone under 18, get agreement from their parent, guardian or someone with parental responsibility.",
     planNeedsRoute:
       "Noren needs to know where you start and end before it can plan. Choose those first.",
     skippable:
@@ -457,7 +463,7 @@ export const tripMessages = defineMessages({
     ownNoticeServers:
       "To make a plan, Noren's servers are sent a description of the party with no names or labels, and they do not keep it.",
     ownNoticeAi:
-      "An AI service is sent only the words you type or say in this box, never the party you described in the other questions.",
+      "The planning AI receives the words in this box and, when you ask to change a plan, a short outline. The separate group description from the questions stays out of the AI request.",
     ownNoticeOk: "That is fine, go on",
     ownLabel: "What should Noren know?",
     ownPlaceholder: "For example: my mum cannot manage stairs, and we would like somewhere quiet for lunch.",
@@ -551,6 +557,12 @@ export const tripMessages = defineMessages({
     skip: "これは飛ばす",
     next: "次へ",
     planNow: "今すぐ計画する",
+    planSendConsent: "プランを作るボタンを押すと、プランの作成に使う道順、日程、名前を除いた同行者の情報を、オーストラリアにある Noren のサーバーに送ることに同意します。必要な配慮から、健康状態や宗教上の信条が分かることがあります。",
+    changeSendConsent: "プランを更新するボタンを押すと、更新に使う旅行の情報と名前を除いた同行者の情報を、オーストラリアにある Noren のサーバーに送ることに同意します。必要な配慮から、健康状態や宗教上の信条が分かることがあります。",
+    ownSendConsent: "「書いたことを読んでもらう」を押すと、提案を受けるため、入力した言葉をオーストラリアにある Noren のサーバー経由で、プラン作成に使う AI サービスに送ることに同意します。その言葉から、健康状態や宗教上の信条が分かることがあります。",
+    changeWordsSendConsent: "「書いたことを読んでもらう」を押すと、提案を受けるため、入力した言葉とプランの概要をオーストラリアにある Noren のサーバー経由で、プラン作成に使う AI サービスに送ることに同意します。その言葉から、健康状態や宗教上の信条が分かることがあります。",
+    voiceSendConsent: "Noren の録音機能を使う場合、音声認識への同意により、録音がオーストラリア経由で国外の AI 音声認識サービスに送られ、文字に変換されます。録音から、健康状態や宗教上の信条が分かることがあります。",
+    partyConsent: "同行者の個人情報は、本人の同意を得てから共有してください。18 歳未満の場合は、親、後見人、または親としての責任を負う方の同意を得てください。",
     planNeedsRoute: "計画するには、出発地と到着地が必要です。先にその二つを選んでください。",
     skippable:
       "どの質問も飛ばせます。順番も自由です。答えはその場でこのスマートフォンに保存されます。",
@@ -961,7 +973,7 @@ export const tripMessages = defineMessages({
     ownNoticeServers:
       "計画を作るとき、Norenのサーバーには名前やラベルのない一行の説明が送られますが、保存はされません。",
     ownNoticeAi:
-      "AIサービスに送られるのは、この欄に入力した言葉、または話した言葉だけです。ほかの質問で説明した一緒に行く人の情報は送られません。",
+      "プラン作成用の AI には、この欄の言葉と、プランを変更するときはその概要が送られます。ほかの質問で入力した同行者の説明は AI には送られません。",
     ownNoticeOk: "わかりました、続ける",
     ownLabel: "Norenに知っておいてほしいこと",
     ownPlaceholder: "例：母は階段が難しいので、昼食は静かな場所がいいです。",
