@@ -253,7 +253,14 @@ export function mergeLoaded<T extends Pinned>(
   return next;
 }
 
-export type TownMarker = { id: string; label: string; lat: number; lng: number };
+export type TownMarker = {
+  id: string;
+  label: string;
+  lat: number;
+  lng: number;
+  /** How far the town reaches; the larger town keeps its button when two would overlap. */
+  radiusMetres: number;
+};
 
 /** One marker for each town, named in the reader's language, with no count on it. */
 export function townMarkers(
@@ -261,6 +268,7 @@ export function townMarkers(
     id: string;
     names: Readonly<Record<string, string>>;
     center: { lat: number; lng: number };
+    radiusMetres: number;
   }[],
   locale: string,
   fallbackLocale: string,
@@ -275,7 +283,70 @@ export function townMarkers(
       town.id,
     lat: town.center.lat,
     lng: town.center.lng,
+    radiusMetres: town.radiusMetres,
   }));
+}
+
+/** MapLibre draws a 512-pixel tile at each zoom, so the world is this many pixels wide. */
+const WORLD_PIXELS = 512;
+/** A town button is at least 44 pixels high; its width follows its text (see `buttonBox`). */
+const BUTTON_HEIGHT = 44;
+const BUTTON_PADDING = 32;
+const BUTTON_GAP = 4;
+
+function pixelsAt(point: { lat: number; lng: number }, zoom: number): { x: number; y: number } {
+  const world = WORLD_PIXELS * 2 ** zoom;
+  const lat = Math.max(-85.0511, Math.min(85.0511, point.lat));
+  const sin = Math.sin((lat * Math.PI) / 180);
+  return {
+    x: ((point.lng + 180) / 360) * world,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * world,
+  };
+}
+
+/** Roughly how wide a town's button is: its text at 15 pixels, wide letters counted double. */
+function buttonWidth(label: string): number {
+  let width = BUTTON_PADDING;
+  for (const letter of label) width += (letter.codePointAt(0) ?? 0) >= 0x2e80 ? 16 : 8.5;
+  return width;
+}
+
+/**
+ * The towns whose buttons are shown at this zoom, so that no button covers another. Towns are taken
+ * in a fixed order (larger radius first, then id); a town is shown only if its button does not touch
+ * one already shown, and is left out otherwise, until the map is zoomed in far enough for both to fit.
+ * Nothing about the order depends on where the map is looking, so a button does not jump between moves.
+ */
+export function layoutTowns(towns: readonly TownMarker[], zoom: number): TownMarker[] {
+  const ordered = [...towns].sort(
+    (a, b) => b.radiusMetres - a.radiusMetres || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  const shown: { town: TownMarker; x: number; y: number; half: number }[] = [];
+  for (const town of ordered) {
+    const { x, y } = pixelsAt(town, zoom);
+    const half = buttonWidth(town.label) / 2;
+    const touches = shown.some(
+      (other) =>
+        Math.abs(other.x - x) < other.half + half + BUTTON_GAP &&
+        Math.abs(other.y - y) < BUTTON_HEIGHT + BUTTON_GAP,
+    );
+    if (!touches) shown.push({ town, x, y, half });
+  }
+  return shown.map((entry) => entry.town);
+}
+
+/** The region the view's centre is inside, or null: only regions that are on are looked at. */
+export function regionAtCentre<T extends { bounds: readonly [number, number, number, number] }>(
+  centre: { lat: number; lng: number },
+  regions: Readonly<Record<string, T>>,
+): T | null {
+  for (const id of Object.keys(regions).sort()) {
+    const region = regions[id]!;
+    const [west, south, east, north] = region.bounds;
+    if (centre.lng >= west && centre.lng <= east && centre.lat >= south && centre.lat <= north)
+      return region;
+  }
+  return null;
 }
 
 /** The zoom a town's marker moves the map to: near enough that a view is a few cells. */

@@ -443,19 +443,31 @@ describe("the map loads by view", () => {
           id: "ipoh",
           names: { en: "Ipoh", ms: "Ipoh", zh: "怡保" },
           center: { lat: 4.6, lng: 101.08 },
+          radiusMetres: 9000,
         },
-        { id: "only-ja", names: { ja: "島原" }, center: { lat: 32.8, lng: 130.3 } },
+        {
+          id: "only-ja",
+          names: { ja: "島原" },
+          center: { lat: 32.8, lng: 130.3 },
+          radiusMetres: 5000,
+        },
       ],
       "zh",
       "en",
     );
     expect(towns.map((town) => town.label)).toEqual(["怡保", "島原"]);
-    expect(towns[0]).toEqual({ id: "ipoh", label: "怡保", lat: 4.6, lng: 101.08 });
+    expect(towns[0]).toEqual({
+      id: "ipoh",
+      label: "怡保",
+      lat: 4.6,
+      lng: 101.08,
+      radiusMetres: 9000,
+    });
   });
 
   for (const locale of ["en", "ja"] as const) {
     it(`says why there are no places and hands the towns to the map when zoomed out (${locale})`, () => {
-      const towns = [{ id: "ipoh", label: "Ipoh", lat: 4.6, lng: 101.08 }];
+      const towns = [{ id: "ipoh", label: "Ipoh", lat: 4.6, lng: 101.08, radiusMetres: 9000 }];
       const html = render(
         <HomeView
           locale={locale}

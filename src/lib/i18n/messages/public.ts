@@ -4,6 +4,8 @@ import { defineMessages } from "@/lib/i18n";
 export const publicMessages = defineMessages({
   ja: {
     exploreTitle: "長崎の地元のお店",
+    exploreTitleIn: "{region}の地元のお店",
+    exploreTitlePlain: "地元のお店",
     search: "お店を探す",
     clearSearch: "検索を消す",
     all: "すべて",
@@ -90,6 +92,8 @@ export const publicMessages = defineMessages({
   },
   en: {
     exploreTitle: "Nagasaki's local places",
+    exploreTitleIn: "{region}'s local places",
+    exploreTitlePlain: "Local places",
     search: "Search places",
     clearSearch: "Clear search",
     all: "All",

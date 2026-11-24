@@ -147,3 +147,18 @@ it("shows a zoomed-out list that says what is true, in both languages", () => {
     ).not.toContain(publicMessages[locale].zoomedOutEmpty);
   }
 });
+
+it("opens on Nagasaki with the heading the page has always had, in both languages", () => {
+  for (const locale of ["en", "ja"] as const) {
+    const props = publicRegionProps(getRegion("nagasaki")!, locale);
+    const html = render(
+      <ConvexProvider client={client}>
+        <HomeContainer locale={locale} region={props} regions={{ ...regions, nagasaki: props }} />
+      </ConvexProvider>,
+    );
+    // No view has been reported yet, so the map is on the home region and the heading is unchanged.
+    expect(html).toContain(
+      `>${publicMessages[locale].exploreTitle.replaceAll("'", "&#x27;")}</h1>`,
+    );
+  }
+});

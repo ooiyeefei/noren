@@ -20,6 +20,8 @@ import type { RegionConfig } from "@/lib/region/schema";
 export type PublicRegionProps = {
   categories?: RegionConfig["categories"];
   regionId: string;
+  /** The region's name in the reader's language (its default language when it has none). */
+  regionName?: string;
   defaultLocale: string;
   nameFallback: RegionConfig["nameFallback"];
   center: { lat: number; lng: number; zoom: number };
@@ -157,6 +159,7 @@ export function publicRegionProps(region: RegionConfig, locale: Locale): PublicR
   const style = createOpenFreeMapStyle(region);
   return {
     regionId: region.id,
+    regionName: region.name[locale] ?? region.name[region.defaultLocale] ?? region.id,
     categories: region.categories,
     defaultLocale: region.defaultLocale,
     nameFallback: region.nameFallback,
