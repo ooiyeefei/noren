@@ -88,6 +88,7 @@ Deletes the row; the link stops working in the same transaction. Deleting an acc
 ## Internal
 
 - `people.setTrial({ clerkUserId, trial, on })`: adds or removes a trial on a person's row. Run from the command line by the owner. Writes an audit entry.
+- **Revised 24 November 2026 after measuring:** the read is split so no one query passes Convex's limit on index ranges. `trips.candidatePlaces` reads one anchor's places, `trips.candidates` reads the details of a batch of up to 50 places, and `trips.candidateExposure` reads two weeks of exposure counts once. Worst case measured on test data (12 anchors of 400 places): about 3 seconds for a plan. What follows describes the three together.
 - `trips.candidates({ regionId, anchors })`, an internal query: for each anchor (a pin and a radius), the public places in the cells that cover it, with category, pin, `confirmedAt`, `hasStory`, recent exposure, published cautions when they may be shown, and live facts. At most 12 anchors and 400 places an anchor.
 - `places.backfillMapCell({ cursor })`: fills `mapCell` in batches and schedules its own continuation.
 
