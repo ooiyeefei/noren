@@ -112,7 +112,7 @@ type Stop  = {
   because:
     | { kind: "turn"; for: string; likes: string[] }
     | { kind: "paired"; for: string; with: string }
-    | { kind: "need"; need: "meal" | "prayer" | "work" }
+    | { kind: "need"; need: "meal" | "prayer" | "work" | "rest" }
     | { kind: "pin" }
     | { kind: "wild" };
   checks: (
