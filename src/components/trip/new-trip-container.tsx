@@ -39,6 +39,27 @@ export type NewTripViewProps = {
   onPlan(): void;
 };
 
+/** Whether this step has an answer yet: the one way on reads "Skip this" until it does. */
+function answered(step: Step, trip: StoredTrip, party: StoredParty): boolean {
+  switch (step) {
+    case "route":
+      return trip.start !== "" || trip.end !== "" || trip.startDate !== undefined;
+    case "purpose":
+      return trip.purpose.trim() !== "";
+    case "party":
+      return party.travellers.length > 0;
+    case "travel":
+      return (
+        party.limits !== undefined ||
+        party.meals !== undefined ||
+        party.fullness !== undefined ||
+        party.needs.length > 0
+      );
+    default:
+      return true;
+  }
+}
+
 /**
  * The questions, one step at a time. Every step can be skipped, the steps can be visited in any
  * order, and "Plan now" is on every one. It holds no state of its own: each answer goes straight to
@@ -87,7 +108,7 @@ export function NewTripView(props: NewTripViewProps): React.JSX.Element {
           ))}
         </ol>
       </nav>
-      <div className="space-y-6">
+      <div className="max-w-2xl space-y-6">
         {step === "route" && (
           <RouteStep locale={locale} region={region} trip={trip} onChange={props.onTripChange} />
         )}
@@ -140,22 +161,13 @@ export function NewTripView(props: NewTripViewProps): React.JSX.Element {
           </button>
         )}
         {following && (
-          <>
-            <button
-              type="button"
-              className={quietButtonClass}
-              onClick={() => props.onStep(following)}
-            >
-              {m.skip}
-            </button>
-            <button
-              type="button"
-              className={quietButtonClass}
-              onClick={() => props.onStep(following)}
-            >
-              {m.next}
-            </button>
-          </>
+          <button
+            type="button"
+            className={quietButtonClass}
+            onClick={() => props.onStep(following)}
+          >
+            {answered(step, trip, party) ? m.next : m.skip}
+          </button>
         )}
         {step !== "check" && (
           <button type="button" className={`${buttonClass} sm:ml-auto`} onClick={props.onPlan}>

@@ -34,12 +34,17 @@ export function roadTowns(region: TripPageRegion, locale: Locale): RoadTown[] {
     const seen = byPoint.get(town.onRoad);
     if (!seen || (exact && !seen.exact)) byPoint.set(town.onRoad, { id: town.onRoad, name, exact });
   }
-  for (const id of points) {
+  for (const point of region.roads?.points ?? []) {
+    const id = point.id;
     if (byPoint.has(id) || /rest-area|layby/.test(id)) continue;
-    const name = id
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
+    // The region file gives each road point a name in each language; until it does, the id in words.
+    const named = (point as { names?: Record<string, string> }).names?.[locale];
+    const name =
+      named ??
+      id
+        .split("-")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
     byPoint.set(id, { id, name, exact: false });
   }
   // The road runs south to north in the file, so its order is the order a driver meets them.

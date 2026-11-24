@@ -59,7 +59,7 @@ export function PartyView(props: PartyViewProps): React.JSX.Element {
     );
   }
   const guesses = region.trip?.guesses;
-  const section = "space-y-4 border-t border-line pt-6 first:border-t-0 first:pt-0";
+  const section = "max-w-2xl space-y-4 border-t border-line pt-6 first:border-t-0 first:pt-0";
   return (
     <div className="space-y-8" lang={locale}>
       <p className="max-w-prose text-[17px]">{m.partyLead}</p>
