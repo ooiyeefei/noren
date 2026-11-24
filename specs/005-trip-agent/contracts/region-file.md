@@ -29,6 +29,7 @@ New, all optional:
   ],
   "roads": {
     "points": [ { "id": "ipoh", "names": { "en": "Ipoh", "ja": "イポー" }, "pin": { "lat": 4.60, "lng": 101.08 }, "offRoadMinutes": 12 } ],
+    "endpoints": [ "ipoh" ],
     "segments": [ { "from": "ipoh", "to": "kuala-kangsar", "minutes": 35, "kilometres": 48, "road": "E1" } ],
     "source": { "text": "Built from OpenStreetMap road data", "builtOn": "2026-11-25", "licence": "ODbL-1.0" }
   },
@@ -61,6 +62,8 @@ New, all optional:
   }
 }
 ```
+
+`roads.endpoints` lists road points where a trip may start or end although no town is seeded there; the trip pages offer the towns and these points as a start and an end, and towns only for nights and towns to pass through.
 
 The roads, towns and calendar above are examples of shape; their real values come from the build steps and from `research/12`. The `trip` numbers above are the starting values for `regions/malaysia-west.json`. A guess never refuses a route: Kuala Lumpur to Alor Setar measured 315 minutes, over the 300-minute guess, so that day is planned and named as over the guess ([engine.md](./engine.md), invariant 3). Every label ships with `labelsReviewedBy: null` until a person has read it.
 
@@ -95,6 +98,7 @@ Every must-have a party can choose (`src/lib/trip/vocabulary.ts`: `step-free`, `
 - `factVocabulary` keys are unique, and each has at least one of `meets`, `fails`, `noMeets`, `noFails` or `serves`.
 - `trip.foodCategories` and `trip.indoorCategories` name categories the region has.
 - Every `towns[].onRoad` and every `roads.segments[].from` and `to` names a point in `roads.points`.
+- Every `roads.endpoints` entry names a point in `roads.points`.
 - `roads` is connected: every point can be reached from every other.
 - Calendar dates are `YYYY-MM-DD`, `from` is not after `to`, and every entry has a `source`.
 - Labels exist in every one of the app's languages.

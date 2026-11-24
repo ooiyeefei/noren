@@ -731,6 +731,9 @@
         "offRoadMinutes": 13
       }
     ],
+    "endpoints": [
+      "kuala-lumpur"
+    ],
     "segments": [
       {
         "from": "kuala-lumpur",

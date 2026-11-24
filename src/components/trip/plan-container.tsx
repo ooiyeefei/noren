@@ -14,14 +14,23 @@ import { format, localePath, messagesFor, type Locale } from "@/lib/i18n";
 import { factMessages } from "@/lib/i18n/messages/facts";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import { getRegionConfig } from "@/lib/region/registry";
-import { recordChange, type StoredParty, type StoredTrip } from "@/lib/trip/storage";
+import { type StoredParty, type StoredTrip } from "@/lib/trip/storage";
 import { buildTripRequest, travellerLabels } from "@/lib/trip/snapshot";
 import { fillGuesses } from "@/lib/trip/request";
-import type { ChangeOp, KeptStop, Pin, Plan, RegionTripSettings, Stop } from "@/lib/trip/types";
+import type { ChangeOp, Pin, Plan, RegionTripSettings, Stop } from "@/lib/trip/types";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import {
+  commitChange,
+  keepStops,
+  lastDayPassed,
+  planStops,
+  recordDone,
+  requestChange,
+} from "./apply-change";
 import { PlanView, type PlaceChoice, type StoredPlan } from "./plan-view";
-import { quietButtonClass } from "./route-step";
+import { ShareControls } from "./share-controls";
+import { quietButtonClass, roadTowns } from "./route-step";
 import type { StopLookup } from "./stop-card";
 import { stopInfoFrom } from "./stop-info";
 import { patchTrip, useTrips, withDays, type TripPageRegion } from "./use-trips";
@@ -53,38 +62,7 @@ function useMounted(): boolean {
   );
 }
 
-/** The stops the engine must leave alone while it changes one thing: all but the slots named. */
-export function keepStops(
-  plan: Pick<Plan, "days">,
-  done: readonly string[],
-  except: readonly string[],
-): KeptStop[] {
-  const finished = new Set(done);
-  return plan.days.flatMap((day) =>
-    day.items.flatMap((item): KeptStop[] =>
-      item.kind !== "stop" ||
-      except.includes(item.slot) ||
-      item.because.kind === "pin" ||
-      !("placeId" in item.place)
-        ? []
-        : [
-            {
-              slot: item.slot,
-              day: day.index,
-              place: item.place,
-              hold: finished.has(item.slot) ? "time" : "place",
-              at: item.at,
-              minutes: item.minutes,
-              because: item.because,
-            },
-          ],
-    ),
-  );
-}
-
-export function planStops(plan: Pick<Plan, "days">): Stop[] {
-  return plan.days.flatMap((d) => d.items.filter((i): i is Stop => i.kind === "stop"));
-}
+export { keepStops, planStops };
 
 function StopTools({
   locale,
@@ -228,6 +206,7 @@ export function PlanContainer({
   const [busy, setBusy] = useState(false);
   const [planError, setPlanError] = useState<unknown>(null);
   const [problem, setProblem] = useState<"failed" | "offline">();
+  const [refused, setRefused] = useState<Plan["unmet"]>();
   const [wantPlaces, setWantPlaces] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const started = useRef<string | null>(null);
@@ -294,6 +273,14 @@ export function PlanContainer({
     if (trip.startDate <= today) update((d) => patchTrip(d, trip.id, { status: "under_way" }));
   }, [trip?.id, trip?.plan, trip?.status, trip?.startDate, update]);
 
+  // A trip is over once the last day it planned has passed.
+  useEffect(() => {
+    if (!trip?.plan || trip.status === "finished") return;
+    if (lastDayPassed(trip.plan, new Date().toLocaleDateString("en-CA"))) {
+      update((d) => patchTrip(d, trip.id, { status: "finished" }));
+    }
+  }, [trip?.id, trip?.plan, trip?.status, update]);
+
   const back = (
     <Link
       href={localePath(locale, "/trip")}
@@ -354,53 +341,19 @@ export function PlanContainer({
     }
     setBusy(true);
     setProblem(undefined);
+    setRefused(undefined);
     try {
-      const request = buildTripRequest(trip, party, settings, {
-        keep: {
-          stops: keepStops(
-            trip.plan,
-            trip.plan.done,
-            replaced.map((r) => r.slot),
-          ),
-        },
+      const result = await requestChange({
+        trip,
+        party,
+        settings,
+        plan,
         ops,
+        replaced: replaced.map((r) => r.slot),
       });
-      const result = await plan({ request, seed: trip.seed });
-      const next = result.plan as Plan;
-      const stillThere = new Set(
-        planStops(next).flatMap((s) => ("placeId" in s.place ? [s.place.placeId] : [])),
-      );
-      const left = replaced.flatMap(({ slot }) => {
-        const old = planStops(trip.plan!).find((s) => s.slot === slot);
-        return old && "placeId" in old.place && !stillThere.has(old.place.placeId)
-          ? [old.place.placeId]
-          : [];
-      });
-      const added = ops.flatMap((op) => (op.op === "add_pin" ? [op.pin] : []));
-      update((d) => {
-        const current = d.trips.find((t) => t.id === trip.id);
-        if (!current) return d;
-        const updated = recordChange(
-          current,
-          {
-            plan: {
-              ...next,
-              done: current.plan?.done ?? [],
-              skipped: [
-                ...(current.plan?.skipped ?? []),
-                ...ops.flatMap((op) => (op.op === "skip" ? [op.slot] : [])),
-              ],
-            },
-            avoid: [...new Set([...current.avoid, ...left])].slice(-60),
-            pins: [
-              ...current.pins,
-              ...added.map((pin) => ({ ...pin, label: newPins.current.get(pin.id) ?? "" })),
-            ],
-          },
-          { at: Date.now(), saidAs, ops, moved: next.moved ?? [] },
-        );
-        return { ...d, trips: d.trips.map((t) => (t.id === trip.id ? updated : t)) };
-      });
+      // A refused change leaves the plan on screen, and on the phone, exactly as it was.
+      if (result.kind === "refused") setRefused(result.unmet);
+      else update((d) => commitChange(d, trip.id, result, { saidAs, ops }, newPins.current));
     } catch {
       setProblem("failed");
     } finally {
@@ -414,6 +367,8 @@ export function PlanContainer({
     if (raw) return { state: "ready", info: stopInfoFrom(raw, regionId, locale) };
     return !online || !isAuthenticated ? { state: "offline" } : { state: "loading" };
   };
+  const townName = (id: string) => roadTowns(region, locale).find((t) => t.id === id)?.name ?? id;
+  const shareTitle = format(m.tripRoute, { from: townName(trip.start), to: townName(trip.end) }).slice(0, 80);
   const pinById = (pinId: string) => trip.pins.find((p) => p.id === pinId);
   const placeIdOf = (stop: Stop): string | undefined =>
     "placeId" in stop.place ? stop.place.placeId : pinById(stop.place.pinId)?.placeId;
@@ -458,6 +413,20 @@ export function PlanContainer({
           busy={busy}
           offline={!online}
           problem={problem}
+          refused={refused}
+          onDismissRefused={() => setRefused(undefined)}
+          finished={trip.status === "finished"}
+          onFinish={() => update((d) => patchTrip(d, trip.id, { status: "finished" }))}
+          shareSlot={
+            <ShareControls
+              locale={locale}
+              trip={trip}
+              party={party}
+              online={online}
+              defaultTitle={shareTitle}
+              onCode={(code) => update((d) => patchTrip(d, trip.id, { shareCode: code }))}
+            />
+          }
           places={places}
           onWantPlaces={() => setWantPlaces(true)}
           locate={async () => {
@@ -468,19 +437,7 @@ export function PlanContainer({
           onSkip={(slot) => void change([{ op: "skip", slot }], m.skipStop, [{ slot }])}
           onDone={(slot) => {
             if (done.includes(slot)) return;
-            update((d) => {
-              const current = d.trips.find((t) => t.id === trip.id);
-              if (!current?.plan) return d;
-              const updated = recordChange(
-                current,
-                {
-                  plan: { ...current.plan, done: [...current.plan.done, slot] },
-                  status: "under_way",
-                },
-                { at: Date.now(), saidAs: m.doneStop, ops: [], moved: [{ slot, why: "done" }] },
-              );
-              return { ...d, trips: d.trips.map((t) => (t.id === trip.id ? updated : t)) };
-            });
+            update((d) => recordDone(d, trip.id, slot, m.doneStop));
           }}
           onTurn={(who, day) =>
             void change(

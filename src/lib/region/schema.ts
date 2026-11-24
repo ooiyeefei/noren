@@ -36,6 +36,11 @@ const roads = z.strictObject({
       }),
     )
     .min(1),
+  /**
+   * Road points where a trip may start or end although no town is seeded there (a city the roads
+   * meet at). Each must name a point in `points`.
+   */
+  endpoints: z.array(areaId).optional(),
   segments: z.array(
     z.strictObject({
       from: areaId,
@@ -212,6 +217,9 @@ function checkRoads(region: Area, fail: Issue) {
   if (links.size !== region.roads.points.length)
     fail(["roads", "points"], "point ids must be unique");
 
+  region.roads.endpoints?.forEach((id, i) => {
+    if (!links.has(id)) fail(["roads", "endpoints", i], "must name a road point");
+  });
   region.roads.segments.forEach(({ from, to }, i) => {
     if (!links.has(from)) fail(["roads", "segments", i, "from"], "must name a road point");
     if (!links.has(to)) fail(["roads", "segments", i, "to"], "must name a road point");

@@ -5,7 +5,7 @@ import { placeHeading, type PublicRegionProps } from "@/components/public/mappin
 import { format, localePath, messagesFor, type Locale } from "@/lib/i18n";
 import { badgeMessages } from "@/lib/i18n/messages/badges";
 import { tripSharedMessages } from "@/lib/i18n/messages/trip-shared";
-import { isAllowedMapsHost } from "@/lib/geo/maps-link";
+import { directionsUrl, isAllowedMapsHost } from "@/lib/geo/maps-link";
 import type { RegionConfig } from "@/lib/region/schema";
 import { ruleTagLabel } from "@/lib/trip/vocabulary";
 
@@ -45,9 +45,7 @@ export function driveMapsUrl(region: SharedRegion, from: string, to: string): st
   const a = region.roads?.points.find((p) => p.id === from)?.pin;
   const b = region.roads?.points.find((p) => p.id === to)?.pin;
   if (!a || !b) return null;
-  const url =
-    `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}` +
-    `&destination=${b.lat},${b.lng}&travelmode=driving`;
+  const url = directionsUrl(a, b);
   return isAllowedMapsHost(url) ? url : null;
 }
 
@@ -92,7 +90,7 @@ function CheckLine({
     fact?.basis === "member"
       ? format(m.metByMember, { name: fact.reporterName })
       : fact?.basis === "post"
-        ? format(m.metByPost, { handle: fact.source.authorHandle ?? "…" })
+        ? m.metByPost
         : m.metByOwner;
   return (
     <li>
@@ -118,7 +116,7 @@ function Quotes({ stop, locale }: { stop: Stop; locale: Locale }): React.JSX.Ele
               format(m.quoteStory, { name: quote.authorName })
             ) : (
               <>
-                {format(m.quotePost, { handle: quote.source.authorHandle ?? "…" })}{" "}
+                {m.quotePost} ·{" "}
                 <a
                   href={quote.source.url}
                   target="_blank"

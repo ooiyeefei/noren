@@ -197,7 +197,7 @@ function noticeSnapshot(): boolean {
     return false;
   }
 }
-function useNoticeSeen(): [boolean | undefined, () => void] {
+export function useNoticeSeen(): [boolean | undefined, () => void] {
   const seen = useSyncExternalStore(
     (notify) => {
       noticeListeners.add(notify);

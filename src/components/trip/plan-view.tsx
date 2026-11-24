@@ -7,11 +7,12 @@ import { tripMessages } from "@/lib/i18n/messages/trip";
 import { parseMapsUrl } from "@/lib/geo/maps-link";
 import { matchPlaces } from "@/lib/planner/start";
 import type { StoredTrip } from "@/lib/trip/storage";
-import type { PartySnapshot, Stop } from "@/lib/trip/types";
+import type { PartySnapshot, Plan, Stop } from "@/lib/trip/types";
 import { DayView, type DayTraveller } from "./day-view";
 import type { PointInfo } from "./drive-row";
 import { buttonClass, fieldClass, helpClass, quietButtonClass, roadTowns } from "./route-step";
 import { slugWords, type StopLookup } from "./stop-card";
+import { RefusedNotice } from "./change-view";
 import { UnmetBanner } from "./unmet-banner";
 import type { TripPageRegion } from "./use-trips";
 
@@ -54,6 +55,13 @@ export type PlanViewProps = {
   busy: boolean;
   offline: boolean;
   problem?: "failed" | "offline";
+  /** A change Noren refused: why, and the choices it left. The plan shown is as it was. */
+  refused?: Plan["unmet"];
+  onDismissRefused?(): void;
+  finished?: boolean;
+  onFinish?(): void;
+  /** The "Share with the party" controls, which talk to the server and so live in a container. */
+  shareSlot?: React.ReactNode;
   /** The places on Noren's map, once they have been read; undefined while they are being read. */
   places?: readonly PlaceChoice[];
   onWantPlaces?(): void;
@@ -401,6 +409,7 @@ export function PlanView(props: PlanViewProps): React.JSX.Element {
   const joiner = locale === "ja" ? "、" : ", ";
   const done = new Set(plan.done);
   const editHref = localePath(locale, `/trip/${encodeURIComponent(props.tripId)}/party`);
+  const changeHref = localePath(locale, `/trip/${encodeURIComponent(props.tripId)}/change`);
   return (
     <div className="space-y-8" lang={locale}>
       {props.offline && (
@@ -416,6 +425,14 @@ export function PlanView(props: PlanViewProps): React.JSX.Element {
       {props.problem && (
         <p role="alert" className="max-w-3xl font-bold text-beni">
           {props.problem === "offline" ? m.planOfflineChange : m.planChangeFailed}
+        </p>
+      )}
+      {props.refused && props.refused.length > 0 && (
+        <RefusedNotice locale={locale} unmet={props.refused} onDismiss={props.onDismissRefused} />
+      )}
+      {props.finished && (
+        <p role="status" className="max-w-3xl rounded-[10px] bg-kamenozoki p-3 font-bold">
+          {m.planFinished}
         </p>
       )}
       <UnmetBanner
@@ -477,10 +494,19 @@ export function PlanView(props: PlanViewProps): React.JSX.Element {
           </section>
         )}
       </div>
+      {props.shareSlot}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4">
+        <Link className="inline-flex min-h-11 items-center text-ai underline" href={changeHref}>
+          {m.planChangeLink}
+        </Link>
         <Link className="inline-flex min-h-11 items-center text-ai underline" href={editHref}>
           {m.planEditLink}
         </Link>
+        {props.onFinish && !props.finished && (
+          <button type="button" className={quietButtonClass} onClick={props.onFinish}>
+            {m.planFinish}
+          </button>
+        )}
         {props.onReplan && (
           <button
             type="button"
