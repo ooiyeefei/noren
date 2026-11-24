@@ -80,27 +80,32 @@ export function FactTickList({
           <ShownAs locale={locale} hintId={hintId} actions={actions.shownAs} />
         </div>
       )}
-      <ul className="space-y-3">
+      {vocabulary.some((item) => item.labelsReviewedBy === null) && (
+        <p>
+          <UnreviewedBadge locale={locale} />
+        </p>
+      )}
+      <ul className="space-y-4">
         {vocabulary.map((item) => {
           const mine = actions.mine[item.key];
           const name = `${base}-${item.key}`;
           return (
             <li key={item.key}>
               <fieldset className="space-y-1" disabled={held || pending !== null}>
-                <legend className="font-bold">
-                  {labelFor(item, locale)}{" "}
-                  {item.labelsReviewedBy === null && <UnreviewedBadge locale={locale} />}
-                </legend>
-                <div className="flex flex-wrap items-center gap-x-5">
+                <legend className="font-bold">{labelFor(item, locale)}</legend>
+                <div className="flex flex-wrap items-center gap-2">
                   {(["yes", "no"] as const).map((value) => (
-                    <label key={value} className="flex min-h-11 items-center gap-2">
+                    <label
+                      key={value}
+                      className="relative inline-flex min-h-11 min-w-20 cursor-pointer items-center justify-center rounded-[10px] border border-input px-4 py-2 has-[:checked]:border-kon has-[:checked]:bg-kon has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-kon has-[:disabled]:opacity-60"
+                    >
                       <input
                         type="radio"
                         name={name}
                         value={value}
                         checked={mine?.value === value}
                         aria-describedby={held ? hintId : undefined}
-                        className="size-5"
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
                         onChange={() =>
                           void send(item.key, () => actions.report(item.key, value), "saved")
                         }

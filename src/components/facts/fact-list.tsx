@@ -170,9 +170,8 @@ export function FactList({
           <ul className="space-y-2 border-l-2 border-line pl-3">
             {rows.map((fact) => (
               <li key={fact._id} data-fact="" className="space-y-1">
-                <p>
-                  <span className="font-bold">{fact.value === "yes" ? m.yes : m.no}</span>
-                  {" · "}
+                <p className="font-bold">{fact.value === "yes" ? m.yes : m.no}</p>
+                <p className="text-[15px]">
                   {fact.basis === "member"
                     ? format(m.reportedBy, {
                         name: fact.reporterName,
