@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { aiConfig } from "../src/lib/ai/config";
-import { isoWeekday, isoWeekKey, previousWeekKey, recentSuggestions } from "../src/lib/draw";
+import { isoWeekKey, previousWeekKey } from "../src/lib/draw";
 import { MAP_PLACE_LIMIT } from "../src/lib/domain/constants";
 import { cellsAround } from "../src/lib/geo/geohash";
 import { distanceMetres } from "../src/lib/overture/dedupe";
@@ -59,18 +59,18 @@ export const begin = internalMutation({
   },
 });
 
-type LocatedPlace = { place: Doc<"place">; pin: { lat: number; lng: number } };
+const CANDIDATES_PER_ANCHOR = 400;
+const CANDIDATES_PER_QUERY = 50;
 
 const coordinates = v.object({ lat: v.number(), lng: v.number() });
 const anchorValidator = v.object({ near: coordinates, withinMetres: v.number() });
-const candidateValidator = v.object({
+const candidateDetails = v.object({
   placeId: v.id("place"),
   slug: v.string(),
   category: v.optional(v.string()),
   pin: coordinates,
   confirmed: v.boolean(),
   hasStory: v.boolean(),
-  recentSuggestions: v.number(),
   cautions: v.array(v.string()),
   facts: v.array(
     v.object({
@@ -83,25 +83,27 @@ const candidateValidator = v.object({
   ),
 });
 
-async function exposureFor(ctx: QueryCtx, now: number, offsetHours: number) {
-  const read = async (week: string) => {
-    const rows = await ctx.db
-      .query("placeExposure")
-      .withIndex("by_weekKey_and_placeId", (q) => q.eq("weekKey", week))
-      .take(MAP_PLACE_LIMIT);
-    return new Map(rows.map(({ placeId, count }) => [placeId, count]));
-  };
-  const [thisWeek, lastWeek] = await Promise.all([
-    read(isoWeekKey(now, offsetHours)),
-    read(previousWeekKey(now, offsetHours)),
-  ]);
-  const weekday = isoWeekday(now, offsetHours);
-  return (id: Id<"place">) =>
-    recentSuggestions(
-      { thisWeek: thisWeek.get(id) ?? 0, lastWeek: lastWeek.get(id) ?? 0 },
-      weekday,
-    );
-}
+const exposureRow = v.object({ placeId: v.id("place"), count: v.number() });
+
+export const candidateExposure = internalQuery({
+  args: { regionId: v.string(), now: v.number() },
+  returns: v.object({ thisWeek: v.array(exposureRow), lastWeek: v.array(exposureRow) }),
+  handler: async (ctx, { regionId, now }) => {
+    const offsetHours = regionConfig(regionId).collection.utcOffsetHours;
+    const read = async (week: string) => {
+      const rows = await ctx.db
+        .query("placeExposure")
+        .withIndex("by_weekKey_and_placeId", (q) => q.eq("weekKey", week))
+        .take(MAP_PLACE_LIMIT);
+      return rows.map(({ placeId, count }) => ({ placeId, count }));
+    };
+    const [thisWeek, lastWeek] = await Promise.all([
+      read(isoWeekKey(now, offsetHours)),
+      read(previousWeekKey(now, offsetHours)),
+    ]);
+    return { thisWeek, lastWeek };
+  },
+});
 
 // Match the public caution checks in the connector. The trip lane cannot change that module.
 async function cautionsFor(ctx: QueryCtx, place: Doc<"place">): Promise<string[]> {
@@ -120,44 +122,25 @@ async function cautionsFor(ctx: QueryCtx, place: Doc<"place">): Promise<string[]
   );
 }
 
-/** Groups correspond to anchors in order. The action supplies time for the exposure window. */
-export const candidates = internalQuery({
-  args: { regionId: v.string(), anchors: v.array(anchorValidator), now: v.number() },
-  returns: v.array(v.array(candidateValidator)),
-  handler: async (ctx, { regionId, anchors, now }) => {
+/** Find one anchor's nearby public places before loading their reports in separate queries. */
+export const candidatePlaces = internalQuery({
+  args: { regionId: v.string(), anchor: anchorValidator },
+  returns: v.array(v.id("place")),
+  handler: async (ctx, { regionId, anchor: { near, withinMetres } }) => {
     if (
-      anchors.length > 12 ||
-      !Number.isFinite(now) ||
-      Math.abs(now) > 8.63e15 ||
-      anchors.some(
-        ({ near, withinMetres }) =>
-          !Number.isFinite(near.lat) ||
-          Math.abs(near.lat) > 90 ||
-          !Number.isFinite(near.lng) ||
-          Math.abs(near.lng) > 180 ||
-          !Number.isFinite(withinMetres) ||
-          withinMetres < 0 ||
-          withinMetres > 100_000,
-      )
+      !Number.isFinite(near.lat) ||
+      Math.abs(near.lat) > 90 ||
+      !Number.isFinite(near.lng) ||
+      Math.abs(near.lng) > 180 ||
+      !Number.isFinite(withinMetres) ||
+      withinMetres < 0 ||
+      withinMetres > 100_000
     )
-      throw appError("invalid_input", "invalid trip anchors");
-    if (anchors.length === 0 || !enabledRegionIds().includes(regionId)) {
-      return anchors.map(() => []);
-    }
+      throw appError("invalid_input", "invalid trip anchor");
+    if (!enabledRegionIds().includes(regionId)) return [];
 
-    const expose = await exposureFor(ctx, now, regionConfig(regionId).collection.utcOffsetHours);
-    const groups = anchors.map(() => new Map<Id<"place">, LocatedPlace>());
-    const cellToGroups = new Map<string, number[]>();
-    for (const [index, anchor] of anchors.entries()) {
-      for (const cell of cellsAround(anchor.near, anchor.withinMetres)) {
-        const indices = cellToGroups.get(cell) ?? [];
-        indices.push(index);
-        cellToGroups.set(cell, indices);
-      }
-    }
-    for (const [cell, indices] of cellToGroups) {
-      const open = indices.filter((index) => (groups[index]?.size ?? 400) < 400);
-      if (open.length === 0) continue;
+    const ids: Id<"place">[] = [];
+    for (const cell of cellsAround(near, withinMetres)) {
       const places = ctx.db
         .query("place")
         .withIndex("by_visibility_and_mapCell", (q) =>
@@ -166,26 +149,31 @@ export const candidates = internalQuery({
       for await (const place of places) {
         if (place.regionId !== regionId || !isPublicRealPlace(place)) continue;
         const pin = await pinOf(ctx, place);
-        if (pin === null) continue;
-        for (const index of open) {
-          const anchor = anchors[index];
-          const group = groups[index];
-          if (
-            anchor &&
-            group &&
-            group.size < 400 &&
-            distanceMetres(anchor.near, pin) <= anchor.withinMetres
-          ) {
-            group.set(place._id, { place, pin });
-          }
-        }
-        if (open.every((index) => (groups[index]?.size ?? 400) >= 400)) break;
+        if (pin === null || distanceMetres(near, pin) > withinMetres) continue;
+        ids.push(place._id);
+        if (ids.length === CANDIDATES_PER_ANCHOR) return ids;
       }
     }
+    return ids;
+  },
+});
 
-    const describe = async ({ place, pin }: LocatedPlace) => {
+export const candidates = internalQuery({
+  args: { regionId: v.string(), placeIds: v.array(v.id("place")) },
+  returns: v.array(candidateDetails),
+  handler: async (ctx, { regionId, placeIds }) => {
+    if (placeIds.length > CANDIDATES_PER_QUERY)
+      throw appError("invalid_input", "too many trip candidate places");
+    if (!enabledRegionIds().includes(regionId)) return [];
+
+    const result = [];
+    for (const id of placeIds) {
+      const place = await ctx.db.get("place", id);
+      if (place === null || place.regionId !== regionId || !isPublicRealPlace(place)) continue;
+      const pin = await pinOf(ctx, place);
+      if (pin === null) continue;
       const ownerClaimsVisible = publicStoriesAllowed(place);
-      return {
+      result.push({
         placeId: place._id,
         slug: place.slug,
         category: place.category,
@@ -195,7 +183,6 @@ export const candidates = internalQuery({
           place.hasPeopleStories === true ||
           (ownerClaimsVisible &&
             (place.hasPublishedPage ?? (await readHasPublishedPage(ctx, place._id)))),
-        recentSuggestions: expose(place._id),
         cautions: ownerClaimsVisible ? await cautionsFor(ctx, place) : [],
         facts: (await tripFactsFor(ctx, place)).map(({ key, value, basis, day, factId }) => ({
           key,
@@ -204,18 +191,7 @@ export const candidates = internalQuery({
           day,
           factId,
         })),
-      };
-    };
-    const described = new Map<Id<"place">, Awaited<ReturnType<typeof describe>>>();
-    const result = [];
-    for (const group of groups) {
-      const entries = [];
-      for (const [id, entry] of group) {
-        const row = described.get(id) ?? (await describe(entry));
-        described.set(id, row);
-        entries.push(row);
-      }
-      result.push(entries);
+      });
     }
     return result;
   },

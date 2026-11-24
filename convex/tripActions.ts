@@ -12,11 +12,12 @@ import {
   validInterpretationRequest,
   type TripInterpretation,
 } from "../src/lib/trip/interpret";
-import { localDay } from "../src/lib/draw/time";
+import { isoWeekday, localDay, recentSuggestions } from "../src/lib/draw/time";
 import { getRegionConfig } from "../src/lib/region/registry";
 import { anchorsFor, planTrip, type Candidate, type Plan } from "../src/lib/trip";
 import { parseTripRequest } from "../src/lib/trip/request";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { action } from "./_generated/server";
 import { appError } from "./lib/errors";
 import { tripStopDetails, type TripStopDetails } from "./lib/tripStops";
@@ -52,24 +53,46 @@ export const plan = action({
     const now = Date.now();
     try {
       const anchors = anchorsFor(request, region);
-      // Candidate lookups use one fact index range per place. Keep the reads for a long
-      // trip in separate transactions so several full anchors fit Convex's limits.
-      const groups: Candidate[][] = [];
-      for (let from = 0; from < anchors.length; from += 3) {
-        groups.push(
-          ...(await ctx.runQuery(trips.candidates, {
+      const groups: Id<"place">[][] = [];
+      for (const anchor of anchors) {
+        groups.push(await ctx.runQuery(trips.candidatePlaces, { regionId, anchor }));
+      }
+      const ids = [...new Set(groups.flat())];
+      const byId = new Map<string, Candidate>();
+      if (ids.length > 0) {
+        const exposure = await ctx.runQuery(trips.candidateExposure, { regionId, now });
+        const thisWeek = new Map(exposure.thisWeek.map(({ placeId, count }) => [placeId, count]));
+        const lastWeek = new Map(exposure.lastWeek.map(({ placeId, count }) => [placeId, count]));
+        const weekday = isoWeekday(now, region.collection.utcOffsetHours);
+        // A place's fact reports can each read a person or source. Keep those reads
+        // in small transactions and load a place only once across overlapping anchors.
+        const batchSize = 50;
+        for (let from = 0; from < ids.length; from += batchSize) {
+          const rows = await ctx.runQuery(trips.candidates, {
             regionId,
-            anchors: anchors.slice(from, from + 3),
-            now,
-          })),
-        );
+            placeIds: ids.slice(from, from + batchSize),
+          });
+          for (const row of rows) {
+            const { placeId } = row;
+            byId.set(placeId, {
+              ...row,
+              recentSuggestions: recentSuggestions(
+                { thisWeek: thisWeek.get(placeId) ?? 0, lastWeek: lastWeek.get(placeId) ?? 0 },
+                weekday,
+              ),
+            });
+          }
+        }
       }
       const keyOf = ({ lat, lng }: { lat: number; lng: number }, metres: number) =>
         `${lat}:${lng}:${metres}`;
       const byAnchor = new Map(
         anchors.map(({ near, withinMetres }, index) => [
           keyOf(near, withinMetres),
-          groups[index] ?? [],
+          (groups[index] ?? []).flatMap((id) => {
+            const candidate = byId.get(id);
+            return candidate === undefined ? [] : [candidate];
+          }),
         ]),
       );
       const plan = planTrip(request, {

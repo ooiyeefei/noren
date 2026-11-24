@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ReportMode } from "../ai/config";
 import { canon } from "../memory/vocabulary";
 import { MAX_TURNS, MAX_TURN_CHARS } from "../planner/request";
+import { changeOpSchema } from "./request";
 import type { ChangeOp } from "./types";
 import { TRIP_QUESTIONS, TRIP_RULES, TRIP_TASTES } from "./vocabulary";
 
@@ -41,13 +42,19 @@ const proposalSchema = z.object({
 const reportSchema = z.object({
   proposals: z.array(proposalSchema),
   questions: z.array(z.string()),
+  ops: z.array(z.unknown()).optional(),
 });
+
+type GeneralChange = Exclude<ChangeOp, { op: "more_for" }>;
+type TripChangeSuggestion =
+  | { op: GeneralChange; saidAs: string }
+  | { op: { op: "more_for"; day?: number }; saidAs: string; about: string };
 
 export type TripProposal = z.infer<typeof proposalSchema>;
 export type TripInterpretation = {
   proposals: TripProposal[];
   questions: { id: string; ifYes: TripProposal; ifNo?: TripProposal }[];
-  ops: { op: ChangeOp; saidAs: string }[];
+  ops: TripChangeSuggestion[];
   state: "ai" | "plain";
 };
 
@@ -65,6 +72,43 @@ const proposalValidator = v.object({
   saidAs: v.string(),
 });
 
+const changeSuggestionValidator = v.union(
+  v.object({
+    op: v.union(
+      v.object({ op: v.literal("lighten"), day: v.number() }),
+      v.object({
+        op: v.union(v.literal("quieter"), v.literal("shorter_walks")),
+        day: v.optional(v.number()),
+      }),
+      v.object({ op: v.union(v.literal("skip"), v.literal("redraw")), slot: v.string() }),
+      v.object({ op: v.literal("stay_longer"), slot: v.string(), minutes: v.number() }),
+      v.object({
+        op: v.literal("add_pin"),
+        pin: v.object({
+          id: v.string(),
+          day: v.number(),
+          at: v.optional(v.string()),
+          minutes: v.number(),
+          pin: v.object({ lat: v.number(), lng: v.number() }),
+          placeId: v.optional(v.string()),
+        }),
+      }),
+      v.object({ op: v.literal("move_night"), night: v.number(), to: v.string() }),
+      v.object({
+        op: v.literal("weather"),
+        day: v.number(),
+        kind: v.union(v.literal("rain"), v.literal("heat")),
+      }),
+    ),
+    saidAs: v.string(),
+  }),
+  v.object({
+    op: v.object({ op: v.literal("more_for"), day: v.optional(v.number()) }),
+    saidAs: v.string(),
+    about: v.string(),
+  }),
+);
+
 export const interpretationReply = v.object({
   proposals: v.array(proposalValidator),
   questions: v.array(
@@ -74,7 +118,7 @@ export const interpretationReply = v.object({
       ifNo: v.optional(proposalValidator),
     }),
   ),
-  ops: v.array(v.object({ op: v.any(), saidAs: v.string() })),
+  ops: v.array(changeSuggestionValidator),
   state: v.union(v.literal("ai"), v.literal("plain")),
 });
 
@@ -178,8 +222,77 @@ const system = [
   "Prefer quoting the practical need itself, when the organiser said it.",
   "Give up to six proposals. Use minutes only with rhythm and driving limits.",
   "Choose up to three relevant question ids. Use an empty list when nothing needs clarifying.",
+  "When there is a plan, give up to six requested changes in ops as { op: { op: kind, ...fields }, saidAs }.",
+  "Use the fields listed for the change kind, and copy the exact words requesting it into saidAs.",
+  "For more_for, put the organiser's exact words for the traveller in about next to saidAs. Never supply a traveller key.",
+  "Use only days and slots in the outline. Only suggest add_pin when the organiser supplied the pin's coordinates.",
   "Use the submit tool when it is offered. Never include standalone text.",
 ].join("\n");
+
+const changeKinds = {
+  lighten: ["day"],
+  quieter: ["day?"],
+  shorter_walks: ["day?"],
+  more_for: ["day?"],
+  skip: ["slot"],
+  redraw: ["slot"],
+  stay_longer: ["slot", "minutes"],
+  add_pin: ["pin: { id, day, at?, minutes, pin: { lat, lng }, placeId? }"],
+  move_night: ["night", "to: road point id"],
+  weather: ["day", "kind: rain or heat"],
+} satisfies Record<ChangeOp["op"], string[]>;
+
+const changeSuggestionSchema = z.strictObject({
+  op: z.record(z.string(), z.unknown()),
+  saidAs: z.string(),
+  about: z.string().optional(),
+});
+
+function checkChanges(
+  changes: readonly unknown[],
+  latest: string,
+  outline: InterpretationRequest["outline"],
+): TripChangeSuggestion[] {
+  if (outline.length === 0) return [];
+  const days = new Set(outline.map(({ day }) => day));
+  const slots = new Set(outline.map(({ slot }) => slot));
+  const grounded = (text: string) =>
+    text.trim() !== "" && latest.includes(text) && !controls.test(text);
+  const suggestions: TripChangeSuggestion[] = [];
+  for (const change of changes) {
+    const entry = changeSuggestionSchema.safeParse(change);
+    if (!entry.success) continue;
+    const { op: raw, saidAs, about } = entry.data;
+    if (!grounded(saidAs)) continue;
+    const forTraveller = raw.op === "more_for";
+    // Use a key only to check the executable shape. The device resolves about before planning.
+    if (
+      forTraveller &&
+      ("who" in raw || !about || !grounded(about) || about.length > 80 || /\bt[1-8]\b/i.test(about))
+    )
+      continue;
+    if (!forTraveller && about !== undefined) continue;
+    const parsed = changeOpSchema.safeParse(forTraveller ? { ...raw, who: "t1" } : raw);
+    if (!parsed.success) continue;
+    const op = parsed.data;
+    if ("slot" in op && !slots.has(op.slot)) continue;
+    if ("day" in op && op.day !== undefined && !days.has(op.day)) continue;
+    if (op.op === "add_pin" && !days.has(op.pin.day)) continue;
+    if (op.op === "move_night" && (!days.has(op.night) || !days.has(op.night + 1))) continue;
+    if (op.op === "more_for") {
+      if (!about) continue;
+      suggestions.push({
+        op: { op: "more_for", ...(op.day === undefined ? {} : { day: op.day }) },
+        saidAs,
+        about,
+      });
+    } else {
+      suggestions.push({ op, saidAs });
+    }
+    if (suggestions.length === 6) break;
+  }
+  return suggestions;
+}
 
 export async function interpretTrip(
   { messages, outline, language }: InterpretationRequest,
@@ -190,7 +303,8 @@ export async function interpretTrip(
     maxOutputTokens?: number;
   },
 ): Promise<TripInterpretation> {
-  const latest = canon(messages.at(-1)?.text ?? "");
+  const latest = messages.at(-1)?.text ?? "";
+  const latestCanon = canon(latest);
   try {
     const prompt = JSON.stringify({
       messages: messages.map(({ role, text }) => ({ role, text })),
@@ -202,6 +316,7 @@ export async function interpretTrip(
         limits: limitTags,
         rhythms: rhythmTags,
         questions: TRIP_QUESTIONS,
+        changes: changeKinds,
       },
     });
     const settings = {
@@ -234,7 +349,7 @@ export async function interpretTrip(
     const proposals: TripProposal[] = [];
     const seen = new Set<string>();
     for (const raw of report.proposals) {
-      const proposal = checkProposal(raw, latest);
+      const proposal = checkProposal(raw, latestCanon);
       if (!proposal) continue;
       const key = JSON.stringify([
         canon(proposal.about),
@@ -261,7 +376,12 @@ export async function interpretTrip(
         ];
       })
       .slice(0, 3);
-    return { proposals, questions, ops: [], state: "ai" };
+    return {
+      proposals,
+      questions,
+      ops: checkChanges(report.ops ?? [], latest, outline),
+      state: "ai",
+    };
   } catch {
     return plainInterpretation();
   }
