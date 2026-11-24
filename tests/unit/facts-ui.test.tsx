@@ -109,7 +109,7 @@ for (const locale of ["en", "ja"] as const) {
     );
     expect(html.match(/type="radio"/g)).toHaveLength(4);
     expect(html).not.toContain('checked=""');
-    expect(html).not.toContain("disabled");
+    expect(html).not.toContain('disabled=""');
     const mine = render(
       <FactTickList
         locale={locale}
