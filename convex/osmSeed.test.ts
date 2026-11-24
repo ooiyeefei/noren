@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { anyApi, type ApiFromModules, type FunctionReturnType } from "convex/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { addPerson, addPlace, newBackend, ruleOf, type Backend } from "../tests/convex/fixtures";
 import malaysiaWest from "../regions/malaysia-west.json";
 import nagasaki from "../regions/nagasaki.json";
@@ -12,6 +12,9 @@ import type { ParsedCandidate } from "../src/lib/osm/overpass";
 // Typed runtime proxy until the orchestrator regenerates api.d.ts; all fixtures are SYNTHETIC.
 const f = (anyApi as unknown as ApiFromModules<{ osmSeed: typeof osmSeed }>).osmSeed;
 const modules = import.meta.glob("./**/*.ts");
+
+afterEach(() => vi.unstubAllEnvs());
+
 const point = { lat: nagasaki.defaultCenter.lat, lng: nagasaki.defaultCenter.lng };
 const candidate = (osmId = 1): ParsedCandidate => ({
   osmType: "node" as const,
@@ -906,6 +909,7 @@ it("imports Malaysia's market and worship categories and keeps local names when 
     candidateIds: page.map(({ _id }) => _id),
   });
   expect(result.skipped).toEqual([]);
+  vi.stubEnv("REGIONS_PREVIEW", regionId);
   const details = await Promise.all(
     result.published.map(({ placeId }) => b.t.query(api.places.get, { placeId })),
   );

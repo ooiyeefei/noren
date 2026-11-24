@@ -24,6 +24,10 @@ export function enabledRegionIds(): string[] {
   return enabledRegionConfigs().map(({ id }) => id);
 }
 
+export function isRegionOn(regionId: string): boolean {
+  return enabledRegionIds().includes(regionId);
+}
+
 export function tripSwitch(): RegionConfig["features"]["trip"] {
   return homeRegion().features.trip;
 }

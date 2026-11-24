@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import malaysiaWest from "../regions/malaysia-west.json";
 import nagasaki from "../regions/nagasaki.json";
 import { addPerson, addPlace, newBackend, type Backend } from "../tests/convex/fixtures";
@@ -8,6 +8,9 @@ import type { Id } from "./_generated/dataModel";
 
 // All names, identifiers and coordinates are synthetic.
 const modules = import.meta.glob("./**/*.ts");
+
+afterEach(() => vi.unstubAllEnvs());
+
 const gers = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const point = { lat: nagasaki.defaultCenter.lat, lng: nagasaki.defaultCenter.lng };
 const north = (metres: number) => ({ lat: point.lat + metres / 111_195, lng: point.lng });
@@ -494,6 +497,7 @@ it("stores Overture names in the region's name languages and rejects them in Nag
   });
   expect(result.skipped).toEqual([]);
   const placeId = result.published[0]!.placeId;
+  vi.stubEnv("REGIONS_PREVIEW", malaysiaWest.id);
   expect(await b.t.query(api.places.get, { placeId })).toMatchObject({
     names: expect.arrayContaining([...localNames]),
   });

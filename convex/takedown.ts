@@ -2,7 +2,7 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { v } from "convex/values";
 import { getRegionConfig } from "../src/lib/region/registry";
 import type { Doc } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
 import { hideFact } from "./facts";
 import { writeAudit } from "./lib/audit";
@@ -10,7 +10,7 @@ import { currentPerson, requireRole } from "./lib/auth";
 import { appError } from "./lib/errors";
 import { mutation } from "./lib/gate";
 import { consumeRateLimit } from "./lib/rateLimit";
-import { enabledRegionIds } from "./lib/region";
+import { enabledRegionIds, isRegionOn } from "./lib/region";
 import { takedownStatusValidator } from "./lib/validators";
 import { canReadPlace } from "./lib/visibility";
 import { factStatus, factValue } from "./tables/facts";
@@ -136,6 +136,7 @@ export const submit = mutation({
       if (
         !place ||
         fact?.placeId !== place._id ||
+        !isRegionOn(fact.regionId) ||
         fact.status !== "live" ||
         fact.isMock !== place.isMock ||
         !(await canReadPlace(ctx, await currentPerson(ctx), place))
@@ -191,6 +192,20 @@ export const submit = mutation({
   },
 });
 
+async function targetOf(ctx: QueryCtx, request: Doc<"takedownRequest">) {
+  const factId =
+    request.targetType === "fact" ? ctx.db.normalizeId("placeFact", request.targetId) : null;
+  const fact = factId === null ? null : await ctx.db.get("placeFact", factId);
+  const placeId =
+    request.hiddenPlaceId ??
+    fact?.placeId ??
+    (request.targetType === "place" ? ctx.db.normalizeId("place", request.targetId) : null);
+  const place = placeId === null ? null : await ctx.db.get("place", placeId);
+  const visible =
+    (fact === null || isRegionOn(fact.regionId)) && (place === null || isRegionOn(place.regionId));
+  return { fact, place, visible };
+}
+
 export const statusByCode = query({
   args: { code: v.string() },
   returns: v.union(
@@ -211,7 +226,7 @@ export const statusByCode = query({
       .query("takedownRequest")
       .withIndex("by_code", (q) => q.eq("code", code))
       .unique();
-    if (request === null) return null;
+    if (request === null || !(await targetOf(ctx, request)).visible) return null;
     return {
       status: request.status,
       receivedAt: request.receivedAt,
@@ -235,7 +250,11 @@ export const appeal = mutation({
           .withIndex("by_code", (q) => q.eq("code", code))
           .unique()
       : null;
-    if (request === null || request.status !== "decided") {
+    if (
+      request === null ||
+      !(await targetOf(ctx, request)).visible ||
+      request.status !== "decided"
+    ) {
       throw appError(
         "conflict",
         "An appeal is available only after a request has a decided outcome.",
@@ -304,14 +323,8 @@ export const list = query({
             .paginate(paginationOpts);
     const page = await Promise.all(
       result.page.map(async (request) => {
-        const factId =
-          request.targetType === "fact" ? ctx.db.normalizeId("placeFact", request.targetId) : null;
-        const fact = factId ? await ctx.db.get("placeFact", factId) : null;
-        const placeId =
-          request.hiddenPlaceId ??
-          fact?.placeId ??
-          (request.targetType === "place" ? ctx.db.normalizeId("place", request.targetId) : null);
-        const place = placeId === null ? null : await ctx.db.get("place", placeId);
+        const { fact, place, visible } = await targetOf(ctx, request);
+        if (!visible) return null;
         const names =
           place === null
             ? []
@@ -358,7 +371,7 @@ export const list = query({
         };
       }),
     );
-    return { ...result, page };
+    return { ...result, page: page.filter((item) => item !== null) };
   },
 });
 
@@ -376,7 +389,8 @@ export const decide = mutation({
       "Outcome (the requester reads this; do not include personal data)",
     );
     const request = await ctx.db.get("takedownRequest", requestId);
-    if (request === null) throw appError("not_found", "Takedown request not found.");
+    if (request === null || !(await targetOf(ctx, request)).visible)
+      throw appError("not_found", "Takedown request not found.");
     // A decided request that nobody appealed is finished by closing it, so decided -> closed is allowed.
     const decidable = ["received", "hidden", "appealed"].includes(request.status);
     if (!decidable && !(request.status === "decided" && status === "closed")) {

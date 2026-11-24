@@ -28,6 +28,7 @@ import {
   enabledRegionIds,
   isCategoryKey,
   isInsideRegion,
+  isRegionOn,
   regionConfig,
   regionPolicy,
 } from "./lib/region";
@@ -413,6 +414,7 @@ export const listMine = query({
   returns: v.array(placeSummary),
   handler: async (ctx, { regionId }) => {
     const person = await requirePerson(ctx);
+    if (!isRegionOn(regionId)) return [];
     // Places the person made by hand, newest first. A steward is recorded as the maker of every
     // listing they published from open data; those are not confirmed at creation and carry an
     // open-data reference, so they are left out.
@@ -456,6 +458,7 @@ export const listAll = query({
   returns: v.array(placeSummary.extend({ ownerCount: v.number() })),
   handler: async (ctx, { regionId }) => {
     await requireRole(ctx, ["steward"]);
+    if (!isRegionOn(regionId)) return [];
     const places = await ctx.db
       .query("place")
       .withIndex("by_regionId_and_slug", (q) => q.eq("regionId", regionId))
@@ -481,6 +484,7 @@ export const listWaiting = query({
   returns: v.array(placeSummary.extend({ addedBy: v.string(), sharedAt: v.number() })),
   handler: async (ctx, { regionId }) => {
     const steward = await requireRole(ctx, ["steward"]);
+    if (!isRegionOn(regionId)) return [];
     // These are real members' places, and the steward page must still open for a demo steward.
     if (steward.isMock) return [];
     const places = await ctx.db
@@ -513,7 +517,8 @@ export const declineWaiting = mutation({
     const steward = await requireRole(ctx, ["steward"]);
     if (steward.isMock) throw appError("forbidden", "a demo steward can't decide on real places");
     const place = await ctx.db.get("place", placeId);
-    if (place === null) throw appError("not_found", "place not found");
+    if (place === null || !isRegionOn(place.regionId))
+      throw appError("not_found", "place not found");
     if (!isWaitingPlace(place)) {
       throw appError("conflict", "this place is not waiting for a steward");
     }
@@ -556,7 +561,9 @@ export const create = mutation({
     if (args.kind === "landmark" && person.role !== "steward") {
       throw appError("forbidden", "only a steward may mark a place as a landmark");
     }
-    const names = checkedNames(regionConfig(args.regionId).locales, args.names);
+    const region = regionConfig(args.regionId);
+    if (!isRegionOn(region.id)) throw appError("not_found", "place not found");
+    const names = checkedNames(region.locales, args.names);
     checkPin(args.regionId, args.pin);
     if (args.category !== undefined) checkCategory(args.regionId, args.category);
     if (args.onMap && (args.category === undefined || args.kind === "landmark" || person.isMock)) {
@@ -645,7 +652,8 @@ export const setKind = mutation({
   handler: async (ctx, { placeId, kind }) => {
     const person = await requireRole(ctx, ["steward"]);
     const place = await ctx.db.get("place", placeId);
-    if (place === null) throw appError("not_found", "place not found");
+    if (place === null || !isRegionOn(place.regionId))
+      throw appError("not_found", "place not found");
     if (place.kind === kind) return null;
     await ctx.db.patch("place", placeId, { kind });
     await writeAudit(ctx, {
@@ -698,7 +706,8 @@ export const setVisibility = mutation({
   handler: async (ctx, { placeId, visibility, agreementRecorded, confirmFictional }) => {
     const person = await requireRole(ctx, ["steward"]);
     const place = await ctx.db.get("place", placeId);
-    if (place === null) throw appError("not_found", "place not found");
+    if (place === null || !isRegionOn(place.regionId))
+      throw appError("not_found", "place not found");
     if (visibility === "public") {
       if (place.isMock !== false) {
         throw appError("conflict", "a mock place can only be demo_public, with confirmFictional");
@@ -787,7 +796,8 @@ export const attachOwner = mutation({
   returns: v.null(),
   handler: async (ctx, { placeId, personId }) => {
     const steward = await requireRole(ctx, ["steward"]);
-    if ((await ctx.db.get("place", placeId)) === null)
+    const place = await ctx.db.get("place", placeId);
+    if (place === null || !isRegionOn(place.regionId))
       throw appError("not_found", "place not found");
     const person = await ctx.db.get("person", personId);
     if (person === null) throw appError("not_found", "person not found");

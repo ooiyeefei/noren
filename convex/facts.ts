@@ -8,7 +8,7 @@ import { currentPerson, requireConfirmedName, requirePerson, requireRole } from 
 import { appError } from "./lib/errors";
 import { mutation } from "./lib/gate";
 import { consumeRateLimit } from "./lib/rateLimit";
-import { enabledRegionIds, factsOn, isFactKey, regionConfig } from "./lib/region";
+import { isRegionOn, factsOn, isFactKey, regionConfig } from "./lib/region";
 import { canReadPlace, type Viewer } from "./lib/visibility";
 import { factValue } from "./tables/facts";
 
@@ -16,7 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function readablePlace(ctx: QueryCtx, viewer: Viewer, placeId: Id<"place">) {
   const place = await ctx.db.get("place", placeId);
-  if (!place || !enabledRegionIds().includes(place.regionId)) return null;
+  if (!place) return null;
   return (await canReadPlace(ctx, viewer, place)) ? place : null;
 }
 
@@ -173,7 +173,12 @@ export const remove = mutation({
   handler: async (ctx, { factId }) => {
     const person = await requirePerson(ctx);
     const fact = await ctx.db.get("placeFact", factId);
-    if (!fact || fact.basis !== "member" || fact.personId !== person._id)
+    if (
+      !fact ||
+      !isRegionOn(fact.regionId) ||
+      fact.basis !== "member" ||
+      fact.personId !== person._id
+    )
       throw appError("not_found", "Report not found.");
     if (fact.status === "live") await ctx.db.patch("placeFact", factId, { status: "removed" });
     return null;
@@ -191,7 +196,7 @@ export async function hideFact(
   if (!reason || reason.length > 2000)
     throw appError("invalid_input", "A reason must be 1 to 2000 characters.");
   const fact = await ctx.db.get("placeFact", factId);
-  if (!fact) throw appError("not_found", "Practical fact not found.");
+  if (!fact || !isRegionOn(fact.regionId)) throw appError("not_found", "Practical fact not found.");
   if (fact.status !== "live") return;
   await ctx.db.patch("placeFact", factId, { status: "hidden" });
   await writeAudit(ctx, {
