@@ -24,6 +24,7 @@ function Ticks({
   max,
   locale,
   onChange,
+  fold = false,
 }: {
   idBase: string;
   legend: string;
@@ -33,10 +34,11 @@ function Ticks({
   max: number;
   locale: Locale;
   onChange(next: string[]): void;
+  /** Folded away until opened (open from the start when something is ticked), to keep a card short. */
+  fold?: boolean;
 }) {
-  return (
-    <fieldset className="space-y-2">
-      <legend className="font-bold">{legend}</legend>
+  const body = (
+    <>
       <p id={`${idBase}-help`} className={helpClass}>
         {help}
       </p>
@@ -59,6 +61,20 @@ function Ticks({
           );
         })}
       </ul>
+    </>
+  );
+  if (fold) {
+    return (
+      <details open={chosen.length > 0} className="rounded-[10px] border border-line p-3">
+        <summary className="min-h-11 cursor-pointer py-2 font-bold">{legend}</summary>
+        <div className="space-y-2 pt-2">{body}</div>
+      </details>
+    );
+  }
+  return (
+    <fieldset className="space-y-2">
+      <legend className="font-bold">{legend}</legend>
+      {body}
     </fieldset>
   );
 }
@@ -151,6 +167,7 @@ export function TravellerCard({
         options={TRIP_TASTES}
         chosen={traveller.likes}
         max={LIMITS.likes}
+        fold
         locale={locale}
         onChange={(likes) => patch({ likes })}
       />
@@ -161,6 +178,7 @@ export function TravellerCard({
         options={TRIP_TASTES}
         chosen={traveller.skips}
         max={LIMITS.skips}
+        fold
         locale={locale}
         onChange={(skips) => patch({ skips })}
       />
