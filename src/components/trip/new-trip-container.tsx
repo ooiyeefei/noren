@@ -1,11 +1,16 @@
 "use client";
 
+import { useAction } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { messagesFor, localePath, type Locale } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import type { StoredParty, StoredTrip } from "@/lib/trip/storage";
-import { PartyStep } from "./party-step";
+import { VoiceInput } from "@/components/voice/voice-input";
+import { api } from "../../../convex/_generated/api";
+import { applyProposal } from "./own-words-apply";
+import { OwnWordsBox } from "./own-words-box";
+import { nextKey, PartyStep } from "./party-step";
 import { PurposeStep } from "./purpose-step";
 import { RouteStep, buttonClass, quietButtonClass } from "./route-step";
 import { RulesReadback } from "./rules-readback";
@@ -37,6 +42,8 @@ export type NewTripViewProps = {
   onTripChange(patch: Partial<StoredTrip>): void;
   onPartyChange(patch: Partial<StoredParty>): void;
   onPlan(): void;
+  /** The box to say it in your own words, shown beside the questions that describe the party. */
+  ownWords?: React.ReactNode;
 };
 
 /** Whether this step has an answer yet: the one way on reads "Skip this" until it does. */
@@ -127,6 +134,7 @@ export function NewTripView(props: NewTripViewProps): React.JSX.Element {
             onChange={props.onPartyChange}
           />
         )}
+        {(step === "party" || step === "purpose") && props.ownWords}
         {step === "travel" && guesses && (
           <TravelStep
             locale={locale}
@@ -179,6 +187,38 @@ export function NewTripView(props: NewTripViewProps): React.JSX.Element {
   );
 }
 
+// Whether the organiser has been told, once, what is sent where. Kept on this phone with the trips.
+const NOTICE_KEY = "noren.trips.own-words-notice.v1";
+const noticeListeners = new Set<() => void>();
+function noticeSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(NOTICE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function useNoticeSeen(): [boolean | undefined, () => void] {
+  const seen = useSyncExternalStore(
+    (notify) => {
+      noticeListeners.add(notify);
+      return () => noticeListeners.delete(notify);
+    },
+    noticeSnapshot,
+    () => undefined,
+  );
+  return [
+    seen,
+    () => {
+      try {
+        window.localStorage.setItem(NOTICE_KEY, "1");
+      } catch {
+        // The notice is then shown again next time, which is the safe way to fail.
+      }
+      noticeListeners.forEach((notify) => notify());
+    },
+  ];
+}
+
 /** The questions, wired to the device. A draft that has no plan yet is picked up where it was left. */
 export function NewTripContainer({
   locale,
@@ -206,9 +246,40 @@ export function NewTripContainer({
       setProblem("limit");
     }
   };
+  const interpret = useAction(api.tripActions.interpret);
+  const [noticeSeen, markNoticeSeen] = useNoticeSeen();
   return (
     <NewTripView
       locale={locale}
+      ownWords={
+        <OwnWordsBox
+          locale={locale}
+          travellers={party.travellers.map(({ key, label }) => ({ key, label }))}
+          noticeSeen={noticeSeen}
+          onNoticeSeen={markNoticeSeen}
+          canAddTraveller={nextKey(party) !== undefined}
+          interpret={(words) =>
+            interpret({ messages: [{ role: "user", text: words }], outline: [], language: locale })
+          }
+          voice={(onText) => <VoiceInput locale={locale} onText={onText} />}
+          onAccept={(proposal, who) => {
+            if (who && "fresh" in who) {
+              const key = nextKey(party);
+              if (key === undefined) return;
+              const added = {
+                ...party,
+                travellers: [
+                  ...party.travellers,
+                  { key, label: who.fresh, ageBand: "adult" as const, rules: [], likes: [], skips: [] },
+                ],
+              };
+              save((d) => patchParty(d, party.id, applyProposal(added, proposal, key)));
+              return;
+            }
+            save((d) => patchParty(d, party.id, applyProposal(party, proposal, who?.key)));
+          }}
+        />
+      }
       region={region}
       trip={trip}
       party={party}

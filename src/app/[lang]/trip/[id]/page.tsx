@@ -6,6 +6,9 @@ import { isSupportedLocale, messagesFor } from "@/lib/i18n";
 import { tripMessages } from "@/lib/i18n/messages/trip";
 import { getLocale } from "@/lib/i18n/server";
 
+// The page awaits the gate outside Suspense; the production build refuses that unless this is false.
+export const instant = false;
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/trip/[id]">): Promise<Metadata> {
   const { lang } = await params;
   return {

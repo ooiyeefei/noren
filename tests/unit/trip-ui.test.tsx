@@ -1,5 +1,16 @@
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { OwnWordsBox, type OwnWordsBoxProps } from "@/components/trip/own-words-box";
+import { applyProposal, matchTraveller, proposalText } from "@/components/trip/own-words-apply";
+import { PlaceCheck } from "@/components/place/place-check";
+import { keepStops } from "@/components/trip/plan-container";
+import { PlanView, type PlanViewProps } from "@/components/trip/plan-view";
+import type { StopInfo, StopLookup } from "@/components/trip/stop-card";
+import { restsOf, type StopRow } from "@/components/trip/stop-info";
+import type { PlannerQuote } from "@/lib/planner/reply";
+import { ROUTE_CHOICES, TRIP_CHANGE_CHOICES, TRIP_REASON_CODES } from "@/lib/trip";
+import type { Plan, Stop } from "@/lib/trip/types";
+import { TRIP_QUESTIONS } from "@/lib/trip/vocabulary";
 import { NewTripView, STEPS, type NewTripViewProps } from "@/components/trip/new-trip-container";
 import { PartyView, type PartyViewProps } from "@/components/trip/party-container";
 import { PartyStep, nextKey } from "@/components/trip/party-step";
@@ -576,5 +587,435 @@ describe("the door", () => {
 
   it("keeps trips among the private sections", () => {
     expect(PRIVATE_SECTIONS).toContain("trip");
+  });
+});
+
+// ---- The plan page (T085, T102, the plan-page part of T079), the own-words box (T077) ----
+
+const drive = (from: string, to: string, minutes = 120): Plan["days"][number]["items"][number] => ({
+  kind: "drive",
+  from,
+  to,
+  minutes,
+  kilometres: 200,
+  estimated: true,
+});
+const stopOf = (
+  slot: string,
+  place: Stop["place"],
+  because: Stop["because"],
+  over: Partial<Stop> = {},
+): Stop => ({
+  kind: "stop",
+  slot,
+  at: "10:30",
+  minutes: 60,
+  place,
+  because,
+  checks: [],
+  confirmed: true,
+  hasStory: true,
+  ...over,
+});
+const place = (id: string) => ({ placeId: id, slug: `${id}-place` });
+const day = (index: number, items: Plan["days"][number]["items"], over: Partial<Plan["days"][number]> = {}) => ({
+  index,
+  calendar: [],
+  items,
+  driveMinutes: 120,
+  notes: [] as string[],
+  ...over,
+});
+const info = (over: Partial<StopInfo> = {}): StopInfo => ({
+  name: "Old Town Kopitiam",
+  category: "Cafe",
+  slug: "old-town-kopitiam",
+  pin: { lat: 4.59, lng: 101.08 },
+  confirmed: true,
+  quotes: [],
+  rests: {},
+  ...over,
+});
+const quote = (id: string, over: Partial<PlannerQuote> = {}): PlannerQuote => ({
+  id,
+  kind: "story",
+  slug: "old-town-kopitiam",
+  placeName: "Old Town Kopitiam",
+  text: "The coffee came in a glass.",
+  language: "en",
+  by: "Hana",
+  translations: [],
+  sources: [],
+  aiAssisted: false,
+  demo: false,
+  ...over,
+});
+const ready = (i: StopInfo): StopLookup => ({ state: "ready", info: i });
+
+function planProps(plan: Plan, over: Partial<PlanViewProps> = {}): PlanViewProps {
+  return {
+    locale: "en",
+    region,
+    tripId: "tr1",
+    start: "kuala-lumpur",
+    plan: { ...plan, done: [], skipped: [] },
+    partyDescribed: true,
+    guessed: [],
+    labels: { t1: "Mum", t2: "Aiman", t3: "the little one" },
+    travellers: [
+      { key: "t1", label: "Mum", hasLikes: true },
+      { key: "t2", label: "Aiman", hasLikes: true },
+    ],
+    pinLabels: {},
+    pins: [],
+    lookupFor: () => ready(info()),
+    busy: false,
+    offline: false,
+    onRedraw: noop,
+    onSkip: noop,
+    onDone: noop,
+    onTurn: noop,
+    onAddPin: noop,
+    ...over,
+  };
+}
+
+const fullPlan: Plan = {
+  days: [
+    day(1, [
+      drive("kuala-lumpur", "ipoh"),
+      stopOf("d1.open1", place("a"), { kind: "turn", for: "t1", likes: ["history"] }),
+      stopOf("d1.meal", place("b"), { kind: "need", need: "meal" }),
+      { kind: "rest", at: "12:30", minutes: 60, why: "after_lunch" },
+      stopOf("d1.open2", place("c"), { kind: "paired", for: "t2", with: "t1" }),
+      stopOf("d1.open3", { pinId: "pin1" }, { kind: "pin" }),
+      stopOf("d1.open4", place("d"), { kind: "wild" }),
+    ]),
+  ],
+  unmet: [],
+};
+
+describe("the plan page", () => {
+  it("says whom or what every stop is for, in the organiser's own labels", () => {
+    const html = text(render(<PlanView
+          {...planProps(fullPlan, {
+            lookupFor: (stop) => ("pinId" in stop.place ? { state: "spot" } : ready(info())),
+          })}
+          pinLabels={{ pin1: "The market" }}
+        />));
+    expect(html).toContain("For Mum, chosen because of: History");
+    expect(html).toContain("A meal");
+    expect(html).toContain("Beside another stop: this one is for Aiman, while Mum has their turn");
+    expect(html).toContain("A pin you added");
+    expect(html).toContain("Wild card");
+    expect(html).toContain("The market");
+    // A label is only ever the organiser's: with none on the device, the line says so in words.
+    const bare = text(render(<PlanView {...planProps(fullPlan)} labels={{}} />));
+    expect(bare).toContain("For someone in your party");
+    expect(bare).not.toMatch(/\bt1\b|\bt2\b/);
+  });
+
+  it("writes no sentence about a place: only a name, a category and quotes with their source", () => {
+    const withQuotes = info({
+      quotes: [
+        quote("s1"),
+        quote("f1", {
+          kind: "found",
+          text: "Best roti in the valley.",
+          by: "roti_lover",
+          link: "https://example.com/post/1",
+          platform: "instagram",
+        }),
+      ],
+    });
+    const html = text(render(<PlanView {...planProps(fullPlan, { lookupFor: () => ready(withQuotes) })} />));
+    expect(html).toContain("The coffee came in a glass.");
+    expect(html).toContain("Hana");
+    expect(html).toContain("roti_lover");
+    expect(html).not.toContain("Hours: ");
+    expect(html).toContain("Opening hours not known. Check before you go.");
+    const nobody = text(render(<PlanView {...planProps(fullPlan)} />));
+    expect(nobody).toContain("Nobody has written here yet.");
+    expect(nobody).toContain("Tell the first story");
+  });
+
+  it("shows three verdicts: checked with what it rests on, and not checked with why", () => {
+    const checked = stopOf("d1.open1", place("a"), { kind: "wild" }, {
+      checks: [
+        { rule: "step-free", verdict: "met", restsOn: { kind: "member", factId: "f1" } },
+        { rule: "halal", verdict: "met", restsOn: { kind: "post", factId: "f2" } },
+        { rule: "vegan", verdict: "met", restsOn: { kind: "owner" } },
+        { rule: "quiet", verdict: "not_known", reason: "no_record" },
+        { rule: "toilet-near", verdict: "not_known", reason: "too_old" },
+      ],
+    });
+    const rests = {
+      f1: { kind: "member" as const, name: "Hana", day: "2026-11-02" },
+      f2: {
+        kind: "post" as const,
+        quote: "All food here is halal.",
+        platform: "instagram",
+        link: "https://example.com/p",
+        day: "2026-10-01",
+      },
+    };
+    const html = text(
+      render(
+        <PlanView
+          {...planProps({ days: [day(1, [checked])], unmet: [] }, {
+            lookupFor: () => ready(info({ rests })),
+          })}
+        />,
+      ),
+    );
+    expect(html).toContain("No stairs: a member's report, Hana,");
+    expect(html).toContain("November 2, 2026");
+    expect(html).toContain("All food here is halal.");
+    expect(html).toContain("From Instagram");
+    expect(html).toContain("the owner's word");
+    expect(html).toContain("Somewhere quiet: not checked");
+    expect(html).toContain("A toilet close by: not checked");
+    // A rule with no record never reads as passed.
+    const notChecked = html.slice(html.indexOf("What Noren could not check"));
+    expect(notChecked).not.toMatch(/\bfine\b|\bok\b|✓|✔|passed/i);
+  });
+
+  it("drops a check from the list when the record it rested on has left", () => {
+    const checked = stopOf("d1.open1", place("a"), { kind: "wild" }, {
+      checks: [{ rule: "step-free", verdict: "met", restsOn: { kind: "member", factId: "gone" } }],
+    });
+    const html = text(
+      render(<PlanView {...planProps({ days: [day(1, [checked])], unmet: [] })} />),
+    );
+    expect(html).not.toContain("What Noren could check");
+    expect(html).toContain("No stairs: not checked. The record this rested on is no longer there.");
+  });
+
+  it("marks a gone place, an offline read and a place still being read", () => {
+    const gone = text(render(<PlanView {...planProps(fullPlan, { lookupFor: () => ({ state: "gone" }) })} />));
+    expect(gone).toContain("This place is no longer on Noren");
+    expect(gone).toContain("Draw another");
+    const offline = text(
+      render(<PlanView {...planProps(fullPlan, { lookupFor: () => ({ state: "offline" }), offline: true })} />),
+    );
+    expect(offline).toContain("What people wrote here needs a connection.");
+  });
+
+  it("shows the unmet reasons at the top, each in plain words, and never a raw code", () => {
+    const plan: Plan = {
+      days: [],
+      unmet: [
+        { what: "route", detail: "over_day_drive_limit", choices: ["drop_town", "add_day", "raise_limit"] },
+        { what: "change", detail: "some_code_from_the_future", choices: ["something_new"] },
+      ],
+    };
+    const html = text(render(<PlanView {...planProps(plan)} />));
+    expect(html).toContain("The route cannot be driven within the most driving you set for a day.");
+    expect(html).toContain("Drop a town from the route".length ? "Change the route" : "");
+    expect(html).not.toContain("some_code_from_the_future");
+    expect(html).not.toContain("something_new");
+    expect(html).toContain(tripMessages.en.reasonUnknown);
+    expect(html).toContain(tripMessages.en.choiceUnknown);
+  });
+
+  it("has wording in both languages for every reason code and choice the engine can return", () => {
+    for (const locale of ["en", "ja"] as const) {
+      const words = tripMessages[locale] as Record<string, string>;
+      for (const code of TRIP_REASON_CODES) expect(words[`reason_${code}`], `${locale} ${code}`).toBeTruthy();
+      for (const choice of [...ROUTE_CHOICES, ...TRIP_CHANGE_CHOICES]) {
+        expect(words[`choice_${choice}`], `${locale} ${choice}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("names the guesses and says so when it knows nothing about the party", () => {
+    const html = text(
+      render(<PlanView {...planProps(fullPlan, { partyDescribed: false, guessed: ["stretch", "meals"] })} />),
+    );
+    expect(html).toContain(tripMessages.en.planKnowsNothing);
+    expect(html).toContain("guess");
+    expect(html).toContain("Change");
+  });
+
+  it("names a town nobody has written about once, at the top", () => {
+    const plan: Plan = {
+      days: [
+        day(1, [drive("kuala-lumpur", "tapah")], { notes: ["no_stories_in_town"] }),
+        day(2, [drive("tapah", "ipoh")], { notes: ["no_stories_in_town"] }),
+      ].map((d, i) => (i === 1 ? { ...d, notes: [] } : d)),
+      unmet: [],
+    };
+    const html = text(render(<PlanView {...planProps(plan)} />));
+    const line = tripMessages.en.planNoStoriesTown.split("{towns}")[0]!.trim();
+    expect(html.split(line).length - 1).toBe(1);
+    expect(html).toContain("Tapah");
+  });
+
+  it("shows an unconfirmed stop with its label and Still here", () => {
+    const html = text(
+      render(
+        <PlanView
+          {...planProps(fullPlan, {
+            lookupFor: () => ready(info({ confirmed: false })),
+            toolsFor: () => (
+              <PlaceCheck
+                locale="en"
+                fromOpenData
+                draftName="check:a"
+                actions={{ signedIn: true, confirm: async () => undefined, report: async () => undefined }}
+              />
+            ),
+          })}
+        />,
+      ),
+    );
+    expect(html).toContain("Not yet confirmed");
+    expect(html).toContain("Still here");
+  });
+
+  it("says in words when a traveller has no turn in a day, and offers to change it, without counting", () => {
+    const plan: Plan = {
+      days: [
+        day(1, [
+          stopOf("d1.open1", place("a"), { kind: "turn", for: "t1", likes: ["history"] }),
+          stopOf("d1.open2", place("b"), { kind: "turn", for: "t1", likes: ["history"] }),
+        ]),
+      ],
+      unmet: [],
+    };
+    const html = text(render(<PlanView {...planProps(plan)} />));
+    expect(html).toContain("Aiman");
+    expect(html).toContain("has no turn on this day");
+    expect(html).toContain("Give Aiman a turn on this day");
+    for (const shown of [html, text(render(<PlanView {...planProps(fullPlan)} />))]) {
+      expect(shown).not.toMatch(/\b(score|rank|ranking|rating|points?|most turns|fewest)\b/i);
+      expect(shown).not.toMatch(/\d+\s+turns?\b/i);
+    }
+  });
+
+  it("offers a maps link for every drive and marks times as estimates", () => {
+    const html = render(<PlanView {...planProps(fullPlan)} />);
+    expect(html).toContain("https://www.google.com/maps/dir/");
+    expect(text(html)).toContain(tripMessages.en.planTimesNote);
+  });
+
+  it("renders in Japanese without English fallbacks", () => {
+    const html = text(render(<PlanView {...planProps(fullPlan, { locale: "ja", labels: {} })} />));
+    expect(html).toContain(tripMessages.ja.hoursUnknown);
+    expect(html).not.toContain(tripMessages.en.hoursUnknown);
+  });
+
+  it("has no accessibility fault", () => {
+    expect(accessibilityFaults(render(<PlanView {...planProps(fullPlan)} />))).toEqual([]);
+  });
+
+  it("keeps every stop but the one it bears on, and holds finished stops by time (Draw another)", () => {
+    const kept = keepStops(fullPlan, ["d1.meal"], ["d1.open1"]);
+    expect(kept.map((k) => k.slot)).toEqual(["d1.meal", "d1.open2", "d1.open4"]);
+    expect(kept.find((k) => k.slot === "d1.meal")?.hold).toBe("time");
+    expect(kept.find((k) => k.slot === "d1.open2")?.hold).toBe("place");
+  });
+
+  it("calls the server's rows what the card reads", () => {
+    const rest = restsOf([
+      { factId: "f1", key: "step-free", value: "yes", day: "2026-11-02", basis: "member", reporterName: "Hana" },
+    ] as unknown as StopRow["facts"]);
+    expect(rest.f1).toEqual({ kind: "member", name: "Hana", day: "2026-11-02" });
+  });
+});
+
+describe("the own-words box", () => {
+  const box = (over: Partial<OwnWordsBoxProps> = {}): OwnWordsBoxProps => ({
+    locale: "en",
+    travellers: [{ key: "t1", label: "Mum" }],
+    noticeSeen: true,
+    onNoticeSeen: noop,
+    interpret: async () => ({ proposals: [], questions: [], ops: [], state: "ai" }),
+    onAccept: noop,
+    canAddTraveller: true,
+    ...over,
+  });
+
+  it("tells the organiser once what is sent where, before the box can be typed in", () => {
+    const html = text(render(<OwnWordsBox {...box({ noticeSeen: false })} />));
+    expect(html).toContain(tripMessages.en.ownNoticeKept);
+    expect(html).toContain(tripMessages.en.ownNoticeServers);
+    expect(html).toContain(tripMessages.en.ownNoticeAi);
+    expect(render(<OwnWordsBox {...box({ noticeSeen: false })} />)).not.toContain("<textarea");
+    expect(render(<OwnWordsBox {...box()} />)).toContain("<textarea");
+  });
+
+  it("is accessible, and in Japanese has no English showing", () => {
+    expect(accessibilityFaults(render(<OwnWordsBox {...box()} />))).toEqual([]);
+    const ja = text(render(<OwnWordsBox {...box({ locale: "ja" })} />));
+    expect(ja).toContain(tripMessages.ja.ownTitle);
+  });
+
+  it("matches 'my mum' to the card labelled Mum, and asks when it cannot", () => {
+    const travellers = [
+      { key: "t1", label: "Mum" },
+      { key: "t2", label: "Aiman" },
+    ];
+    expect(matchTraveller("my mum", travellers)).toBe("t1");
+    expect(matchTraveller("Aiman", travellers)).toBe("t2");
+    expect(matchTraveller("my grandfather", travellers)).toBeUndefined();
+    expect(matchTraveller("", travellers)).toBeUndefined();
+    expect(matchTraveller("mum", [{ key: "t1", label: "Mum" }, { key: "t2", label: "Mum" }])).toBeUndefined();
+  });
+
+  it("applies an accepted suggestion to the right traveller and only that", () => {
+    const p = party({ travellers: [mum, little] });
+    const rule = { about: "my mum", kind: "rule", tag: "quiet", saidAs: "quiet" } as const;
+    const next = applyProposal(p, rule, "t1").travellers!;
+    expect(next.find((t) => t.key === "t1")!.rules).toContain("quiet");
+    expect(next.find((t) => t.key === "t2")!.rules).not.toContain("quiet");
+    const limit = { about: "", kind: "limit", tag: "stretch", minutes: 90, saidAs: "" } as const;
+    expect(applyProposal(p, limit, undefined).limits).toEqual({ stretchMinutes: 90 });
+    const rest = { about: "", kind: "rhythm", tag: "after-lunch", minutes: 30, saidAs: "" } as const;
+    expect(applyProposal(p, rest, "t2").travellers!.find((t) => t.key === "t2")!.rests).toEqual({
+      after: "lunch",
+      minutes: 30,
+    });
+    expect(applyProposal(p, rule, undefined)).toEqual({});
+  });
+
+  it("words a suggestion in the organiser's label, with no sentence from the model", () => {
+    const rule = { about: "my mum", kind: "rule", tag: "step-free", saidAs: "cannot manage stairs" } as const;
+    expect(proposalText("en", rule, "Mum")).toBe("Must-have for Mum: No stairs");
+    expect(proposalText("ja", rule, "母")).toContain("母");
+  });
+
+  it("words every question the server can ask, in both languages", () => {
+    for (const q of TRIP_QUESTIONS) {
+      for (const locale of ["en", "ja"] as const) {
+        expect((tripMessages[locale] as Record<string, string>)[`question_${q.id.replaceAll("-", "_")}`], q.id).toBeTruthy();
+      }
+    }
+  });
+});
+
+describe("the route's towns to pass through", () => {
+  it("offers only towns to add, numbers the list in order, and has move and remove buttons", () => {
+    const html = render(
+      <RouteStep
+        locale="en"
+        region={region}
+        trip={trip({ start: "kuala-lumpur", end: "alor-setar", via: ["ipoh", "taiping"] })}
+        onChange={noop}
+      />,
+    );
+    const add = /<select id="trip-via-add"[\s\S]*?<\/select>/.exec(html)?.[0] ?? "";
+    expect(add).toContain("Kampar");
+    expect(add).not.toMatch(/Juru|Sungai Dua|rest area|lay-by|Kuala Lumpur/);
+    const list = text(/<ol class="space-y-2">[\s\S]*?<\/ol>/.exec(html)?.[0] ?? "");
+    expect(list.indexOf("Ipoh")).toBeLessThan(list.indexOf("Taiping"));
+    expect(list).toContain("Move Ipoh down");
+    expect(list).toContain("Remove Taiping");
+  });
+
+  it("says what a must-have does without overstating what Noren knows", () => {
+    expect(tripMessages.en.rulesHelp).not.toMatch(/Places that do not meet these are left out/);
+    expect(tripMessages.en.rulesHelp).toContain("not checked");
+    expect(tripMessages.ja.rulesHelp).toContain("確かめていません");
   });
 });
