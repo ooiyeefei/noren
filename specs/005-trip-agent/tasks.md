@@ -11,7 +11,7 @@ description: "Task list for the trip agent"
 
 **Tests**: Included, because quickstart.md lists them stage by stage and the engine's contract says each invariant is a test. For the engine the tests come first and must fail before the code is written.
 
-**Organization**: Grouped by user story, in the stage order from plan.md. User Story 4 is in three parts because its pieces ship at three different times: turns (by 13 December), the private link (by 18 December) and inviting a traveller (after the trip).
+**Organization**: Grouped by user story, in the stage order from plan.md. User Story 4 is in three parts because its pieces ship at three different times: turns (first), the private link (second) and inviting a traveller (after the first real trips).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -43,7 +43,7 @@ description: "Task list for the trip agent"
 
 ---
 
-## Phase 2: Foundational A, the ground (Stage 0, by 26 November)
+## Phase 2: Foundational A, the ground (Stage 0)
 
 **Purpose**: Both region files load, the Malaysian settings exist, the shared types and words exist.
 
@@ -60,13 +60,13 @@ description: "Task list for the trip agent"
 - [X] T015 [P] Create `src/lib/trip/vocabulary.ts`, extending `src/lib/memory/vocabulary.ts`: hard-rule tags for FR-304 (`step-free`, `short-walks`, `sit-often`, `quiet`, `toilet-near`, `high-chair`, `pork-free`, `vegetarian`, `vegan`, `halal`, `no-alcohol`), each with its scope (`food` for `high-chair`, `pork-free`, `vegetarian`, `vegan` and `halal`; `any` for the rest), the need kinds `prayer`, `work` and `rest`, like and skip tags from `TASTE_PRESETS`, the age bands `baby`, `toddler`, `child`, `teen`, `adult`, `older`, and fullness `light`, `steady`, `full`, each with English and Japanese labels. Tests in a new `tests/unit/trip-vocabulary.test.ts`: every hard-rule tag a party can choose is named by at least one of `meets`, `fails`, `noMeets` or `noFails` in `regions/malaysia-west.json`, and every need kind by at least one `serves` (FR-344), and no label names a diagnosis or a reason (FR-304)
 - [X] T016 [P] Draft the notice and terms wording for the owner in a new `specs/005-trip-agent/notice-draft.md`, in English, Japanese and Malay, as three switched parts (research R17). `malaysia`: who the notice covers in Malaysia and under which law, that data is kept in Australia and sent to AI services in the United States, and a contact. `facts`: what a member's report shows (their name and the day) and the clear yes asked before a first report. `trip`: what a trip sends and keeps. Mark the Malay as machine-drafted and not yet read by a Malay speaker
 - [X] T017 [P] Check two facts against primary sources and write the result under "Verify at build time" item 5 in `specs/005-trip-agent/research.md`: section 7(3) of Malaysia's Personal Data Protection Act in the official text, and Kedah's weekend. Change `verified` in `regions/malaysia-west.json` only where a primary source confirms
-- [ ] T018 OWNER: read `specs/005-trip-agent/notice-draft.md`, settle the wording, and settle the position on Malaysia's data protection act. The position is then written into `.specify/memory/constitution.md` in place of `TODO(PDPA_POSITION)`, as a patch version, because the constitution says it MUST be recorded there before the Malaysian region is switched on. Also confirm or change the reading in T037 and T077 of what a trial member is told before the notice describes trips. This blocks T043 and T105, and through T043 it blocks planning a Malaysian trip on production (T104). It does not block the build
+- [ ] T018 OWNER: read `specs/005-trip-agent/notice-draft.md`, settle the wording, and settle the position on Malaysia's data protection act. The position is then written into `.specify/memory/constitution.md` in place of `TODO(PDPA_POSITION)`, as a patch version, because the constitution says it MUST be recorded there before the Malaysian region is switched on. Also confirm or change the reading in T037 and T077 of what a member is told on the trip pages before the notice describes trips. This blocks T043 and T105, and through T043 it blocks planning a Malaysian trip on production (T104). It does not block the build
 
 **Checkpoint (Stage 0)**: `pnpm test` is green with two region files, and the owner has the notice draft.
 
 ---
 
-## Phase 3: Foundational B, one map with more coverage (Stage 1, by 3 December)
+## Phase 3: Foundational B, one map with more coverage (Stage 1)
 
 **Purpose**: The map loads what is in view, anywhere. A place is found by its slug in any region. The Malaysian towns are seeded and public.
 
@@ -112,7 +112,7 @@ description: "Task list for the trip agent"
 ### Engine tests for User Story 1 (write first; they must fail)
 
 - [X] T045 [P] [US1] Create `tests/fixtures/trip-world.ts`: the trip settings and road table read from `regions/malaysia-west.json`, and about 300 made-up places spread over the towns, with categories, a mix of `hasStory` and `confirmed`, owner cautions, and facts that cover every case: `steps_at_door` yes, `level_entrance` yes, `halal_sign` yes, two reports that disagree, and a report 14 months old. Export `world(seed)` returning a `World` with that `seed`
-- [X] T046 [P] [US1] Create `tests/fixtures/trip-parties.ts`: 20 parties on the owner's route and dates (20 to 24 December 2026: five days and four nights). They include a party of one; two adults; four adults; a grandparent who needs step-free with a child who rests after lunch; a halal family; a vegetarian; a wheelchair user; a toddler and a teen; a party of eight; a party with no likes at all; a party whose only rule no record can check; a traveller who joins on day 3; and a party that sets no limits
+- [X] T046 [P] [US1] Create `tests/fixtures/trip-parties.ts`: 20 parties on the sample route and test dates (Kuala Lumpur, Alor Setar, George Town, Ipoh and back; Sunday 13 to Thursday 17 December 2026: five days and four nights). They include a party of one; two adults; four adults; a grandparent who needs step-free with a child who rests after lunch; a halal family; a vegetarian; a wheelchair user; a toddler and a teen; a party of eight; a party with no likes at all; a party whose only rule no record can check; a traveller who joins on day 3; and a party that sets no limits
 - [X] T047 [P] [US1] Create `tests/fixtures/trip-check.ts`, a checker written apart from the engine's own, and `tests/unit/trip-invariants.test.ts`: plan each of the 20 parties with five seeds and assert invariants 1 to 5, 9 and 11 of [contracts/engine.md](./contracts/engine.md) on all 100 plans (SC-302). One fault is a failure. Invariant 1 is FR-314. For invariant 11, a rating or story-count field added to a candidate changes nothing
 - [X] T048 [P] [US1] Create `tests/unit/trip-route.test.ts`: Kuala Lumpur to Alor Setar on day 1 with a five-hour daily limit the organiser set comes back with no days and `unmet` holding `what: "route"` with three choices (drop a town, add a day, raise the limit); the same route with no limits set gets the region's guesses, `guessed` names them, the plan is made, and `unmet` names day 1 as over the guess with the same choices (invariant 3); a round trip with `via` towns and no nights has its nights chosen among them; a drive longer than the stretch limit is split with rests; a day that is mostly driving carries the note `mostly_driving`
 - [X] T049 [P] [US1] Create `tests/unit/trip-pairs.test.ts` with the seed held fixed (SC-303, SC-304, invariant 10). At least eight pairs that differ in one answer: add a traveller who needs step-free; add a toddler who rests after lunch; halve the longest drive; lower the daily driving limit; change `light` to `full`; add `halal`; move lunch by an hour; add a prayer time. For each, every changed stop has one of the dependencies invariant 10 allows, and the test names which. One more pair: a party with a rule no record can check gets the same stops as one without it, and every stop lists that rule as not checked
@@ -155,7 +155,7 @@ description: "Task list for the trip agent"
 - [X] T078 [US1] Add up to three follow-up questions about concrete cases (FR-308): a fixed list of questions with ids in `src/lib/trip/vocabulary.ts` and their wording, written by people, in `src/lib/i18n/messages/trip.ts`; `questions` ("at most 3") in `src/lib/trip/interpret.ts`, where the model only names which ids are worth asking and what a yes and a no would set, and code drops an id that is not on the list; shown in `src/components/trip/new-trip-container.tsx`. No sentence written by the model is shown (Principle V). Every question must be one whose answer can change the plan (FR-307). **First to cut if time is short**
 - [X] T079 [US1] Create `tests/unit/trip-ui.test.tsx` with axe, on the pattern of `tests/unit/planner-ui.test.tsx`: the questions can all be skipped; a plan from a route alone says it knows nothing about the party; a route that cannot be driven shows its choices before any plan; guesses are named as guesses; no accessibility fault on the list, the questions, the plan and the party page
 
-**Checkpoint (US1)**: a route and a party give a plan that holds to the rules and limits, on the owner's phone behind the trial flag.
+**Checkpoint (US1)**: a route and a party give a plan that holds to the rules and limits, behind the region switch.
 
 ---
 
@@ -176,7 +176,7 @@ description: "Task list for the trip agent"
 
 ---
 
-## Phase 6: User Story 4, part 1: everyone gets a turn (Priority: P2, needed by 13 December)
+## Phase 6: User Story 4, part 1: everyone gets a turn (Priority: P2)
 
 **Goal**: Each traveller with likes gets stops chosen for them, spread evenly, and the plan says whose each one is. No hard rule is traded for a turn.
 
@@ -192,9 +192,9 @@ description: "Task list for the trip agent"
 
 ---
 
-## Phase 7: User Story 5, plan a part of the country Noren barely knows (Priority: P2, needed by 13 December)
+## Phase 7: User Story 5, plan a part of the country Noren barely knows (Priority: P2)
 
-**Goal**: Noren says when a town has no stories, plans with labelled listings, and lets the family be the first to report what they found. Their reports are what the next plan's checks rest on.
+**Goal**: Noren says when a town has no stories, plans with labelled listings, and lets the party be the first to report what they found. Their reports are what the next plan's checks rest on.
 
 **Independent Test**: Make a plan through a town with listings and no stories. Check the labels. Tick what you found at one stop and see it on the place's page and in the next plan's checks.
 
@@ -211,22 +211,22 @@ description: "Task list for the trip agent"
 - [X] T101 [US5] In `src/components/trip/plan-view.tsx`, for a town with the note `no_stories_in_town`, say in one line that nobody has written about this town on Noren yet and that its stops come from open listings (FR-340). On the stop card, link "Tell the first story" to the place's add-story form; once a traveller with an account has shared a story there, the stop shows it as told by them, through the quotes `trips.stops` returns
 - [X] T102 [US5] Extend `tests/unit/trip-ui.test.tsx`: a town with no stories is named once at the top; an unconfirmed stop shows its label and "Still here"; a reported fact appears in the stop's checks with the reporter's name and the day
 
-**Checkpoint (US5)**: a family can plan through towns nobody has written about and leave the first records.
+**Checkpoint (US5)**: a party can plan through towns nobody has written about and leave the first records.
 
 ---
 
-## Phase 8: Stage 3 release, in the owner's hands (by 13 December)
+## Phase 8: Stage 3 release
 
-- [ ] T103 OWNER: say who is on the trial, and write only the count, not the names, in `specs/005-trip-agent/validation-log.md`
-- [ ] T104 Run every automated check in quickstart.md Stages 2 and 3, then land Stage 3 through a PR with `"trip": "trial"` in `regions/nagasaki.json`, deploy with `.scratch/deploy-prod.sh`, and run `people.setTrial` from the command line for each trial account
+- [ ] T103 Not needed: no trial (owner, 24 November 2026). Noren is already public, so the trip agent has no private trial; see the changes at the end
+- [ ] T104 Run every automated check in quickstart.md Stages 2 and 3, then land Stage 3 through a PR for the one release that switches Malaysia on, turns reports on (T105) and opens the trip agent to every signed-in member (`"trip": "open"` in `regions/nagasaki.json`, with the new `legal.documentsVersion`), and deploy with `.scratch/deploy-prod.sh`. No trial stage: `"trial"` stays in the code as a switch value, unused
 - [ ] T105 Turn reports on (needs T018 and the owner's word): `"facts": true` in `regions/nagasaki.json` with a new `legal.documentsVersion`, so the `facts` part of the notice is live in the same release
-- [ ] T106 Walk the seven by-hand steps of quickstart.md Stage 3 on production with the trial flag, on a phone and a desktop screen, and time a first plan with and without the questions (SC-301: 10 minutes and 2 minutes). Write the result in `specs/005-trip-agent/validation-log.md`
+- [ ] T106 Walk the seven by-hand steps of quickstart.md Stage 3 on production in that release, on a phone and a desktop screen, and time a first plan with and without the questions (SC-301: 10 minutes and 2 minutes). Write the result in `specs/005-trip-agent/validation-log.md`
 
-**Checkpoint (Stage 3)**: the owner plans the real trip with the real family's details.
+**Checkpoint (Stage 3)**: a signed-in member plans a trip for a real party with the party's details.
 
 ---
 
-## Phase 9: User Story 3, change the plan by saying what changed (Priority: P2, wanted by 18 December)
+## Phase 9: User Story 3, change the plan by saying what changed (Priority: P2)
 
 **Goal**: The organiser says or taps what changed. Noren changes what has to change, keeps what is done and pinned, shows what moved, and can undo.
 
@@ -244,7 +244,7 @@ description: "Task list for the trip agent"
 
 ---
 
-## Phase 10: User Story 4, part 2: the private link for the party (Priority: P2, wanted by 18 December)
+## Phase 10: User Story 4, part 2: the private link for the party (Priority: P2)
 
 **Goal**: The party reads the plan with no account, from a link the organiser can switch off. The page never says whose hard rule is whose.
 
@@ -259,28 +259,28 @@ description: "Task list for the trip agent"
 - [X] T118 [US4] Create `src/app/[lang]/trip/shared/[code]/page.tsx` with `src/components/trip/shared-view.tsx`: the plan to read, with the organiser's labels on turns and the checks listed with no traveller named (User Story 4, scenario 6). No account is needed: this page checks only that the switch is not `"off"` (`src/lib/convex/trip-gate.ts`), and an unknown code is a 404 (FR-331). The page is `noindex` with `referrer: same-origin`. Extend `tests/unit/seo.test.ts`: the shared page is `noindex` and under `PRIVATE_SECTIONS`
 - [X] T119 [US4] Add "Share with the party" to `src/components/trip/plan-view.tsx`: make the link, copy it, re-share after a change, and switch it off. Deleting a trip in `src/components/trip/party-container.tsx` removes its link too (FR-337)
 
-**Checkpoint (US4, part 2)**: the family reads the plan on their own phones.
+**Checkpoint (US4, part 2)**: the party reads the plan on their own phones.
 
 ---
 
-## Phase 11: Before the trip, the last checks and the Stage 4 release (by 18 December)
+## Phase 11: The last checks and the Stage 4 release
 
 - [X] T120 [P] Create `convex/tripPrivacy.test.ts` (SC-308, FR-334): after a plan, an interpretation and a share, nothing about a party is in any public query, the connector's answers (`convex/connector.ts`), the sitemap, `llms.txt` or the account export, and no other person's draw or page changes
 - [X] T121 [P] Check the limits of research R19 (FR-343) in `convex/trips.test.ts`, `convex/facts.test.ts` and `convex/tripShare.test.ts`: 5 interpretations a minute and 40 a day, 30 plans or changes a minute and 300 a day, 20 links a day and 50 kept, 30 reports a day; each refusal is an `appError` code the page turns into plain words
-- [ ] T122 Look at every trip page and the place page's new section on a phone and on a desktop screen, in English and in Japanese, with the states of [contracts/pages-and-routes.md](./contracts/pages-and-routes.md): signed out, not on the trial, no trips yet, planning in progress, something unmet, the AI step failed, no connection, a stop's place gone. Write what was fixed in `specs/005-trip-agent/validation-log.md`
+- [ ] T122 Look at every trip page and the place page's new section on a phone and on a desktop screen, in English and in Japanese, with the states of [contracts/pages-and-routes.md](./contracts/pages-and-routes.md): signed out, trip agent off, no trips yet, planning in progress, something unmet, the AI step failed, no connection, a stop's place gone. Write what was fixed in `specs/005-trip-agent/validation-log.md`
 - [ ] T123 Run every automated check in quickstart.md, land Stage 4 through a PR, deploy, and walk its by-hand steps on production: say "we're tired" on day 2 with two stops done, read what moved, press Undo, send the link to a second phone and read it signed out. Time twenty changes by button (SC-307: within a minute, 19 times in 20). Run `tests/e2e/` against production with `--workers=2`
-- [ ] T124 OWNER: try the plan with the family and their real details between 13 and 19 December. After 18 December only fixes land. Note what was wrong in `specs/005-trip-agent/validation-log.md`
+- [ ] T124 OWNER: try the planner with a real party and note what was wrong in `specs/005-trip-agent/validation-log.md`
 
 ---
 
-## Phase 12: The field test (20 to 24 December 2026)
+## Phase 12: The first real trips
 
-- [ ] T125 OWNER: make the trip with the plan on `/[lang]/trip/[id]`. Change it on the road at least once, mark stops done or skipped, write first stories and tick what you found
-- [ ] T126 After the trip, record in `specs/005-trip-agent/validation-log.md`: SC-309 (the trip was made with the plan, changed on the road without starting again, and each adult can point to a stop that was theirs); SC-310 (every change the family made, and where the owner judges the first plan was generic); SC-311 (first stories at five or more stops, reports at ten or more); and what the estimates got wrong against the real drives
+- [ ] T125 OWNER: make a real trip with a plan on `/[lang]/trip/[id]`. Change it on the road at least once, mark stops done or skipped, write first stories and tick what you found
+- [ ] T126 After the first real trips, record in `specs/005-trip-agent/validation-log.md`: SC-309 (a trip was made with the plan, changed on the road without starting again, and each adult can point to a stop that was theirs); SC-310 (every change the party made, and where the owner judges the first plan was generic); SC-311 (first stories at five or more stops, reports at ten or more); and what the estimates got wrong against the real drives
 
 ---
 
-## Phase 13: User Story 6, keep the trip, the party and what was learnt (Priority: P3, after the trip)
+## Phase 13: User Story 6, keep the trip, the party and what was learnt (Priority: P3, after the first real trips)
 
 **Goal**: A finished trip is a private record. The party can be kept for the next trip. What Noren noticed comes only as suggestions.
 
@@ -293,16 +293,16 @@ description: "Task list for the trip agent"
 
 ---
 
-## Phase 14: After the trip, what Stage 5 holds
+## Phase 14: After the first real trips, what Stage 5 holds
 
-**Purpose**: The parts the plan leaves until the trip has shown what matters. Re-read `specs/005-trip-agent/validation-log.md` and re-plan these before starting; they are listed so that no requirement is without a task.
+**Purpose**: The parts the plan leaves until real trips have shown what matters. Re-read `specs/005-trip-agent/validation-log.md` and re-plan these before starting; they are listed so that no requirement is without a task.
 
 - [ ] T131 [US4] Design the invitation for an adult traveller to answer for themselves (FR-332, FR-333) and add it to `specs/005-trip-agent/contracts/convex-functions.md` and `contracts/pages-and-routes.md`: a private link that shows one person only the questions about themselves, answers that reach the party only when the organiser accepts them, nothing kept once they are handed over, and never a link for a child
 - [ ] T132 [US4] Build the invitation as designed in T131, with its page under `src/app/[lang]/trip/` and its tests in `convex/trips.test.ts`
 - [ ] T133 OWNER: say whether to collect public posts for the Malaysian towns, which costs money (research R12). Write the answer under R12 in `specs/005-trip-agent/research.md`
 - [ ] T134 [US2] If T133 is yes: add an optional `facts` list to the found-post check in `src/lib/story-finder/check.ts` and `src/lib/story-finder/decide.ts` (a key from the region's list, yes or no, and the words in the post that say it). Code accepts a fact only when those words are verbatim in the post (`isVerbatim`), pass the existing refusals and fit the quote limit (FR-346). Teach `guessLang` in `src/lib/story-finder/mention.ts` Malay and Tamil. Try it on real Malay, Chinese and mixed-language posts before anyone trusts it (research "Verify at build time" item 6)
 - [ ] T135 [US2] If T133 is yes: write an accepted fact as a `placeFact` row with `basis: "post"`, its `sourceId` and `quote`, in the found-post attach step in `convex/storyFinder.ts`, and erase it with its post in `convex/lib/foundPosts.ts` (`eraseFoundPost`). Tests in `convex/storyFinder.test.ts`
-- [ ] T136 Open the trip agent beyond the trial (FR-342), on the owner's word and once the `trip` part of the notice is settled: `"trip": "open"` in `regions/nagasaki.json` with a new `legal.documentsVersion`
+- [ ] T136 Open the trip agent (FR-342) to every signed-in member in the same release that switches Malaysia on and turns reports on (T043, T105), once the `trip` part of the notice is settled: `"trip": "open"` in `regions/nagasaki.json` with a new `legal.documentsVersion`. No trial stage (owner, 24 November 2026)
 
 ---
 
@@ -330,17 +330,17 @@ description: "Task list for the trip agent"
 
 ### The stages of plan.md, as tasks
 
-| Stage | Tasks | By |
-|---|---|---|
-| 0. Ground | T001 to T018 | 26 Nov |
-| 1. One map, more coverage | T019 to T044 | 3 Dec |
-| 2. The engine | T045 to T060, then T081, T086 to T088, T090, T107 and T108 | 4 Dec |
-| 3. The trial | T061 to T080, T082 to T085, T089, T091 to T106 | 13 Dec |
-| 4. On the road | T109 to T124 | 18 Dec |
-| The trip | T125, T126 | 20 to 24 Dec |
-| 5. After | T127 to T139 | January |
+| Stage | Tasks |
+|---|---|
+| 0. Ground | T001 to T018 |
+| 1. One map, more coverage | T019 to T044 |
+| 2. The engine | T045 to T060, then T081, T086 to T088, T090, T107 and T108 |
+| 3. The planner | T061 to T080, T082 to T085, T089, T091 to T106 |
+| 4. On the road | T109 to T124 |
+| First real trips | T125, T126 |
+| 5. After | T127 to T139 |
 
-The engine tasks listed under Stage 2 need no page and no server. Pull them forward so the engine closes on 4 December with its change tests, even though they sit in later story phases.
+The engine tasks listed under Stage 2 need no page and no server. Pull them forward so the engine closes with its change tests, even though they sit in later story phases.
 
 ### User story dependencies
 
@@ -358,7 +358,7 @@ Cut in this order and say so (plan.md): T078 (follow-up questions), T090 (paired
 
 ### What waits on the owner
 
-T002, T006, T018, T039, T103, T124, T125 and T133. Of these, T018 is on the path to the trip three times: it blocks switching Malaysia on (T043), turning reports on (T105), and, through T043, planning a Malaysian trip on production in the trial (T104). Trying it on the dev deployment's data is not a way round, because sign-in only works on the deployed site. If the wording is not settled by about 8 December, the owner chooses between a later hand-over and letting trial accounts plan over a seeded region that is still off.
+T002, T006, T018, T039, T124, T125 and T133 (T103 is not needed). Of these, T018 is on the path to the release three times: it blocks switching Malaysia on (T043), turning reports on (T105), and, through T043, planning a Malaysian trip on production (T104). Trying it on the dev deployment's data is not a way round, because sign-in only works on the deployed site. If the wording is not settled, the release waits: Malaysia stays off and the trip agent with it.
 
 ---
 
@@ -394,14 +394,14 @@ T098  messages and components            src/lib/i18n/messages/facts.ts, src/com
 
 1. Phases 1 and 2.
 2. The engine for User Story 1 (T045 to T060). **Stop and check**: 100 plans without a fault.
-3. The rest of User Story 1 behind the trial flag. **Stop and check**: the owner's real route gives a plan on the owner's phone.
+3. The rest of User Story 1 behind the region switch. **Stop and check**: the sample route gives a plan on a phone.
 
-That is the MVP: a plan that holds to a party's rules and limits. It is not yet what sets Noren apart; User Stories 2, 4 (turns) and 5 are, and the owner's order asks for all of them by 13 December.
+That is the MVP: a plan that holds to a party's rules and limits. It is not yet what sets Noren apart; User Stories 2, 4 (turns) and 5 are, and the owner's order asks for all of them in the first release.
 
 ### Then, in the owner's order
 
-1. User Story 2, turns, User Story 5, then the Stage 3 release: in the owner's hands by 13 December.
-2. User Story 3 and the private link: by 18 December. Fixes only after that.
+1. User Story 2, turns, User Story 5, then the Stage 3 release.
+2. User Story 3 and the private link, then the Stage 4 release.
 3. The trip, and its record.
 4. User Story 6 and Stage 5, re-planned from what the trip showed.
 
@@ -416,7 +416,7 @@ Track A (the map, Phase 3), Track B (the engine) and User Story 5's server tasks
 - A task marked **OWNER** is ticked by the owner's answer, written where the task says.
 - Engine tests are written first and must fail before the code they test.
 - `[P]` means different files and nothing unfinished it depends on. Tasks that touch `stop-card.tsx`, `trips.ts`, `engine.ts` or `trip.ts` (messages) are never `[P]` with each other.
-- Signed-in pages can only be seen on the deployed site, because production Clerk keys are refused on localhost. The trial flag is how they are seen first.
+- Signed-in pages can only be seen on the deployed site, because production Clerk keys are refused on localhost. The region switch is how they are seen first.
 - Two small additions to the contracts were made while writing this list, and are in [contracts/convex-functions.md](./contracts/convex-functions.md) and [contracts/region-file.md](./contracts/region-file.md): the query `trips.stops`, `people.current` returning `trip`, and the switch `features.facts`.
 
 ---
@@ -444,8 +444,11 @@ Track A (the map, Phase 3), Track B (the engine) and User Story 5's server tasks
 **The orchestrator's calls, which the owner can switch**
 
 - A trip's draw does not add to the exposure counts that tilt everyone's draws (T065). That keeps FR-334 as written. The other choice is to count them and say so in FR-334.
-- During the trial the public notice does not describe trips; the trial member is told on the trip pages before describing a traveller (T037, T077). The other choice is to show that part of the notice from the trial on.
+- The trip part of the notice is live in the release that opens the trip agent; a member is also told on the trip pages before describing a traveller (T037, T077).
 - Follow-up questions come from a fixed list people wrote; the model only chooses among them (T078).
 - A demo account cannot report at a real place, nor a real account at a demo place (T092).
 
 Still open from the analysis and not blocking the build: what an age band changes (U2), allergies as must-haves (G2), reading the plan with no signal after the tab is closed (U5), tying the device's store to the account (G3), the terms beside the notice (G4), and the wording and duplication items.
+
+- **No trial (owner, 24 November 2026).** Noren is already public, so the trip agent has no private trial. It opens to every signed-in member in the same release that switches Malaysia on and turns reports on, with a new `legal.documentsVersion`. T103 is not needed. T104, T106 and T136 describe that one release instead of a trial stage. The trial code (`features.trip: "trial"`, `person.trials`, `people.setTrial`) stays in place, unused, as a switch value.
+- **Documents made neutral (24 November 2026).** The feature documents no longer describe any real person's trip; they describe Malaysia coverage and the trip agent, with a sample route and test dates.

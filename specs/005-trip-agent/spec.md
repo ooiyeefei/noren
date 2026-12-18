@@ -6,7 +6,7 @@
 
 **Status**: Draft. Nothing is built. Clarification comes next.
 
-**Input**: Owner, 23 Nov 2026: back in Malaysia and planning a three or four day family road trip, from Kuala Lumpur to Alor Setar and back through Penang and Ipoh, with stops between. Noren should plan it with the family the way a travel agent would: ask who is going, what each person needs and what the trip is for, then give a plan that fits that party and no other. Locals exploring their own country count as much as visitors. A "family-friendly" label is not enough, because two families should not get the same trip.
+**Input**: Noren plans a multi-day road trip around who is travelling and why, starting with west Peninsular Malaysia as new coverage on the same map. It asks who is going, what each person needs and what the trip is for, then gives a plan that fits that party and no other, and changes the plan on the road. Locals exploring their own country count as much as visitors. A "family-friendly" label is not enough, because two parties should not get the same trip.
 
 Requirements here start at FR-301 so they don't collide with the earlier specs.
 
@@ -32,7 +32,7 @@ Three files in `research/` back this spec. Items marked UNVERIFIED there stay un
 - The complaint people repeat most about AI planners is a place that is wrong, shut or made up. (`10`)
 - In 2026 tests, AI models make a workable plan for one traveller, but fewer than 12 in 100 of their group plans were valid, 99 in 100 of their valid plans were tiring, and they change a plan badly once a trip is under way. So rules, pace, turns and times belong in Noren's own checks, and the model words the answer. (`11-trip-agent-design.md`)
 - People describe themselves badly in one sitting. Asking in small parts, showing a draft and letting people correct it works better. (`11`)
-- Nothing we found proves that a deeper set of questions makes a family happier with the trip. The owner's own trip is the test. (`11`)
+- Nothing we found proves that a deeper set of questions makes a party happier with the trip. Real trips are the test. (`11`)
 - Between Kuala Lumpur and Alor Setar the open listings are plentiful and bare. Opening hours are on 3 to 27 in 100 food places. About 100 places in the whole stretch carry any wheelchair note. Halal is marked on 5 to 9 in 100. There is no official list of OKU-friendly places. So most checks of a party's rules will say "not checked" until people report what they found. (`12-malaysia-road-trip-ground.md`)
 
 ## Clarifications
@@ -40,20 +40,20 @@ Three files in `research/` back this spec. Items marked UNVERIFIED there stay un
 ### Session 2026-11-23
 
 - Q: Should the trip agent be built inside Noren now, or kept back for the 5 December hackathon? → A: Build it in Noren now.
-- Q: When does your family road trip to Alor Setar, Penang and Ipoh start? → A: 20 to 24 December 2026.
+- Q: What is the sample route for tests? → A: Kuala Lumpur, Alor Setar, George Town, Ipoh and back to Kuala Lumpur, five days.
 - Q: When someone in the party has a must-have, such as no stairs or halal food, what may Noren use to check a place against it? → A: A fact the place's owner confirmed, a member's own report from a fixed list, and what visitors wrote in public posts, quoted with the source.
-- Q: Who should be able to use the trip agent when it is first switched on for your December trip? → A: Only the owner and the people the owner invites, as a private trial. It opens wider afterwards.
-- Q: During the private trial, who should see the Malaysian places and the stories and reports your family adds there? → A: Everyone, from the start. Only the trip agent is a private trial.
+- Q: Who should be able to use the trip agent when it is first switched on? → A: First a private trial for the owner and the people the owner invites; on 24 Nov 2026 the owner decided there is no trial (see the tasks), so it opens to every signed-in member in the release that switches Malaysia on.
+- Q: Who should see the Malaysian places and the stories and reports members add there? → A: Everyone, from the start.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Say who is going and why, and get a plan that fits (Priority: P1)
 
-The organiser says where the trip starts and ends, how many days it has, where the party sleeps each night if they know, and in their own words what the trip is for: what would make it a good one and what would spoil it. They describe each traveller: a label they choose ("Ah Ma", "the six-year-old"), a rough age, what that person must avoid or must have, and what they enjoy. They say how the party travels: how long in the car at a stretch, how full a day should be, when they eat and rest. Noren answers with a plan for each day: the drives and how long each takes, the stops in order, meals, rests and spare time.
+The organiser says where the trip starts and ends, how many days it has, where the party sleeps each night if they know, and in their own words what the trip is for: what would make it a good one and what would spoil it. They describe each traveller: a label they choose ("Grandma", "the youngest"), a rough age, what that person must avoid or must have, and what they enjoy. They say how the party travels: how long in the car at a stretch, how full a day should be, when they eat and rest. Noren answers with a plan for each day: the drives and how long each takes, the stops in order, meals, rests and spare time.
 
 **Why this priority**: This is the feature.
 
-**Independent Test**: Enter the owner's real route (Kuala Lumpur, Alor Setar, Penang, Ipoh, Kuala Lumpur, four days) for two made-up parties, one with a grandparent who avoids stairs and a child who naps, one of four adults. Compare the two plans.
+**Independent Test**: Enter the sample route (Kuala Lumpur, Alor Setar, George Town, Ipoh, Kuala Lumpur, five days) for two made-up parties, one with a grandparent who avoids stairs and a child who naps, one of four adults. Compare the two plans.
 
 **Acceptance Scenarios**:
 
@@ -91,9 +91,9 @@ Under each stop the organiser sees whose turn it is or which need it serves, in 
 
 ### User Story 3 - Change the plan by saying what changed (Priority: P2)
 
-Before the trip or on the road the organiser says or taps what changed: "quieter", "shorter walks", "more for the children", "we're tired", "it's raining", "skip the museum", "we want longer in Taiping", "add my aunt's house in Sungai Petani at 3". Noren changes what has to change, keeps what is done and what is pinned, and shows what moved.
+Before the trip or on the road the organiser says or taps what changed: "quieter", "shorter walks", "more for the children", "we're tired", "it's raining", "skip the museum", "we want longer in Taiping", "add a relative's house in Sungai Petani at 3". Noren changes what has to change, keeps what is done and what is pinned, and shows what moved.
 
-**Why this priority**: People correct a draft better than they describe themselves, and a family's day rarely goes to plan. A plan that cannot bend is dropped on the first morning.
+**Why this priority**: People correct a draft better than they describe themselves, and a party's day rarely goes to plan. A plan that cannot bend is dropped on the first morning.
 
 **Independent Test**: Take a four-day plan, mark two stops of day 2 as done, say "we're tired", and check what changed and what stayed.
 
@@ -112,7 +112,7 @@ Before the trip or on the road the organiser says or taps what changed: "quieter
 
 Noren does not blend the party's wishes into a plan for nobody. Each traveller with likes gets stops chosen for them, spread over the trip, and the plan says whose each one is. Hard rules are never traded: one person's wish cannot put another at a place they must avoid. An adult traveller can answer the questions about themselves on their own phone.
 
-**Why this priority**: This is the owner's point about "family-friendly". It needs User Story 1 first.
+**Why this priority**: This is what a "family-friendly" label cannot do. It needs User Story 1 first.
 
 **Independent Test**: Plan for three travellers with different likes and check that each has stops marked for them on each full day.
 
@@ -129,9 +129,9 @@ Noren does not blend the party's wishes into a plan for nobody. Each traveller w
 
 ### User Story 5 - Plan a part of the country Noren barely knows (Priority: P2)
 
-A local family plans a trip through towns where nobody has written on Noren yet. Noren says so, plans with the listings it has, labels them as not yet confirmed, and treats each stop as a story waiting for its first teller. What the family writes on the road shows on those places' pages like any member's story.
+A local party plans a trip through towns where nobody has written on Noren yet. Noren says so, plans with the listings it has, labels them as not yet confirmed, and treats each stop as a story waiting for its first teller. What the party writes on the road shows on those places' pages like any member's story.
 
-**Why this priority**: On the owner's first trip every town is like this. Without it the feature has nothing to say outside Nagasaki.
+**Why this priority**: On a first trip every town is like this. Without it the feature has nothing to say outside Nagasaki.
 
 **Independent Test**: Make a plan through a town with listings and no stories. Check the labels, then write a story at one stop and see it on the plan and on the place's page.
 
@@ -148,7 +148,7 @@ A local family plans a trip through towns where nobody has written on Noren yet.
 
 After the trip the organiser can keep the plan as a private record, keep the party for the next trip, and read what Noren noticed ("you skipped three museums") as suggestions to accept or decline. They can delete any of it, or all of it.
 
-**Why this priority**: It makes the second trip better, but the first trip works without it. The record of what the party changed is also how the owner will judge whether the plan was a fit or generic.
+**Why this priority**: It makes the second trip better, but the first trip works without it. The record of what the party changed is also how the owner can judge whether the plan was a fit or generic.
 
 **Independent Test**: Finish a trip, accept one suggestion, start a new trip with the kept party and check the suggestion is in it.
 
@@ -166,7 +166,7 @@ After the trip the organiser can keep the plan as a private record, keep the par
 - A party of one, or of two adults: everything works, and nothing assumes children.
 - No place in a town passes every rule Noren can check: Noren says so, shows the places with what it could and could not check, and the organiser chooses.
 - Almost nothing can be checked, which is the usual case in a new region: the plan says so once at the top, and still lists the unchecked rules under each stop.
-- The organiser types a health detail ("my mother has Parkinson's"): Noren offers only the practical rule ("short walks, no stairs") to keep, and does not keep the condition.
+- The organiser types a health detail ("one of us has a bad knee"): Noren offers only the practical rule ("short walks, no stairs") to keep, and does not keep the condition.
 - Two reports about a place disagree, or the only report is over a year old: the stop shows them with their dates and the rule reads as not met or not checked (FR-347).
 - A visitor's post is about a person's health, or does not clearly say what a rule needs: nothing is taken from it.
 - A child is described by an adult. A child is never sent a link and never has an account (Noren's age rule is unchanged).
@@ -241,9 +241,9 @@ After the trip the organiser can keep the plan as a private record, keep the par
 - **FR-339**: A trip MUST be able to pass through several towns of a region, with stops in the towns and between them.
 - **FR-340**: Where Noren has few stories or none, it MUST say so, plan with the listings it has under their labels, and invite the party to write the first story.
 - **FR-341**: A party's rule MUST be checked against three kinds of record and no other: a fact the place's owner confirmed; what a member who went there reported from the region's fixed list, with their name and the date; and what a visitor wrote in a public post, shown as their own words with the source. Each check shown in a plan MUST say which of these it rests on.
-- **FR-342**: The feature MUST sit behind a switch in the region file. It starts as a private trial: only accounts the owner names can open it, and to everyone else it is not there. It MUST NOT open to other members until the notice and terms that describe it are live.
+- **FR-342**: The feature MUST sit behind a switch in the region file. It MUST NOT open to members until the notice and terms that describe it are live. It opens to every signed-in member in the same release that switches Malaysia on (owner, 24 Nov 2026: no trial); the trial value of the switch stays in the code, unused.
 - **FR-343**: Each member MUST have a daily limit on plans and changes, so the cost stays bounded.
-- **FR-349**: A region's map, places, stories and reports MUST be public from the day the region is switched on, under the rules Nagasaki's already follow (the "Not yet confirmed" label, names shown by the writer's agreement, removal by the writer, takedown). A region MUST NOT be switched on before a privacy notice and terms that cover it are live. Only the trip agent is held back as a private trial (FR-342).
+- **FR-349**: A region's map, places, stories and reports MUST be public from the day the region is switched on, under the rules Nagasaki's already follow (the "Not yet confirmed" label, names shown by the writer's agreement, removal by the writer, takedown). A region MUST NOT be switched on before a privacy notice and terms that cover it are live. The trip agent opens in the same release (FR-342).
 
 **What a check rests on**
 
@@ -272,33 +272,33 @@ After the trip the organiser can keep the plan as a private record, keep the par
 ### Measurable Outcomes
 
 - **SC-301**: An organiser gets a first plan for a four-day trip within 10 minutes of starting, and within 2 minutes when they skip the questions.
-- **SC-302**: Across at least 20 test parties on the owner's route, each drawn several times, no plan holds a stop that breaks a rule Noren can check, a drive over the party's limit, a missed rest, or a place that is not on Noren's map or pinned.
+- **SC-302**: Across at least 20 test parties on the sample route, each drawn several times, no plan holds a stop that breaks a rule Noren can check, a drive over the party's limit, a missed rest, or a place that is not on Noren's map or pinned.
 - **SC-303**: With the draw held fixed, changing one answer about a party changes only the parts of the plan that answer bears on, and the page explains every one of those changes.
 - **SC-304**: With the draw held fixed, any two test parties that differ in an answer Noren can act on get plans that differ. Where two parties differ only in answers Noren cannot check, the plans are the same and say which rules went unchecked.
 - **SC-305**: Every stop in every test plan says whom or what it is for, and every sentence about a place has its source.
 - **SC-306**: On the same route, test parties whose travellers all have likes each end the trip with turns that differ by no more than one.
 - **SC-307**: A change to a plan is answered within one minute, 19 times in 20, and leaves done stops and pins untouched every time.
 - **SC-308**: A search of every public page, the connector's answers and every export finds nothing about any party.
-- **SC-309**: The owner's family makes their real trip with a plan from Noren, changes it on the road at least once without starting again, and each adult traveller can point to a stop that was theirs.
-- **SC-310**: After that trip the owner can read every change the family made to the plan and say, from that list, where the first plan was generic.
-- **SC-311**: The owner's family writes the first story at five or more stops of that trip, and reports what they found at ten or more.
+- **SC-309**: A real party makes a trip with a plan from Noren, changes it on the road at least once without starting again, and each adult traveller can point to a stop that was theirs.
+- **SC-310**: After a real trip the organiser can read every change the party made to the plan and say, from that list, where the first plan was generic.
+- **SC-311**: Across the first real trips, parties write the first story at five or more stops and report what they found at ten or more.
 - **SC-312**: Every check shown in any test plan names what it rests on, and no check rests on an open listing's note, a record over 12 months old, or a visitor's quote that does not itself say it.
 
 ## Assumptions
 
 - Trips are by car. Walking inside a town uses the estimates Plan my day already makes.
 - Driving times are estimates for an ordinary day. There is no live traffic and no toll price, and the plan says so.
-- The organiser is a signed-in member aged 16 or over. During the private trial the organiser is the owner or someone the owner invited.
+- The organiser is a signed-in member aged 16 or over.
 - The first region beyond Nagasaki is the west coast of Peninsular Malaysia between Kuala Lumpur and Alor Setar (Kedah, Penang, Perak, and the road north out of Kuala Lumpur). Its listings come from open data, as Nagasaki's did, and it starts with almost no stories.
 - Noren stays one app with one map (owner, 23 Nov 2026). Malaysia is added coverage on the same map, with the same sign-in and the same pages, in the languages the app already has (Japanese and English). Each place's name shows in whatever scripts its listing holds. Malay, Chinese and Tamil wording, and stories checked in those languages, come later. The privacy notice is the exception: if Malaysia's data protection act applies, its section 7(3) asks for the notice in Malay and English (read on 23 Nov 2026 from secondary sources only, so check the official text).
-- Keeping the party's details on the device follows the owner's decision of 10 Nov 2026 that hard rules stay on the device. A trip that follows the organiser between phones is left for later.
+- Keeping the party's details on the device follows the decision of 10 Nov 2026 that hard rules stay on the device. A trip that follows the organiser between phones is left for later.
 - Noren books nothing and shows no prices, tickets, adverts or paid placements. Money never changes what is drawn, in what order, or what is said.
 - Public transport, flights and trips across a border are out of scope.
-- The owner's own trip is the first real use: Sunday 20 to Thursday 24 December 2026, inside the school holidays, so the roads will be busy. What must work for it, in this order (the order is a proposal the owner can change):
-  - Must work, and be in the owner's hands by 13 December so the family can try it with their own details: User Stories 1, 2 and 5, and from User Story 4 the turns (who each stop is for, spread evenly, no hard rule traded).
-  - Wanted for the trip: User Story 3 (changing the plan on the road) and the private link for the family to read the plan (FR-331).
-  - After the trip: inviting a traveller to answer for themselves (FR-332) and User Story 6.
+- What must work first, in this order (the order is a proposal the owner can change):
+  - Must work: User Stories 1, 2 and 5, and from User Story 4 the turns (who each stop is for, spread evenly, no hard rule traded).
+  - Wanted: User Story 3 (changing the plan on the road) and the private link for the party to read the plan (FR-331).
+  - Later: inviting a traveller to answer for themselves (FR-332) and User Story 6.
 - This is built in Noren, starting now (owner, 23 Nov 2026). It is not kept back for the hackathon of 5 Dec 2026, and nothing built here is entered there as work done on the day. The constitution's line about that hackathon is reworded to say so when the constitution is next amended.
 - This builds on Plan my day, What Noren remembers, walk mode and the writer's tick, which stay as they are for one person's day.
-- The Malaysian region is public before the owner's trip (owner, 23 Nov 2026), so a privacy notice and terms that cover it must be live before 20 December 2026. That puts the wording, and the owner's position on Malaysian data law, on the path to the trip. Whether Malaysia's data protection act reaches a project that takes no money is an open question for a lawyer; a traveller's access needs would count as sensitive data under it. Wording for trips, parties and private links is needed before the trip agent opens beyond the trial.
+- The Malaysian region is public from the day it is switched on (owner, 23 Nov 2026), so a privacy notice and terms that cover it must be live first. That puts the wording, and the owner's position on Malaysian data law, on the path to the release. Whether Malaysia's data protection act reaches a project that takes no money is an open question for a lawyer; a traveller's access needs would count as sensitive data under it. Wording for trips, parties and private links is needed before the trip agent opens.
 - The constitution was amended to 3.0.0 on 23 Nov 2026 for this feature: one app covering more than one region, travellers who are not members, members' reports and visitors' quoted words backing a check, and the hackathon line.

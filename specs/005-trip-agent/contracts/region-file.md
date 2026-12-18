@@ -48,7 +48,7 @@ New, all optional:
     "schoolHolidays": [ { "from": "2026-12-05", "to": "2026-12-31", "states": ["perak", "penang", "kuala-lumpur"],
                           "source": "Ministry of Education calendar", "verified": true } ],
     "fasting": [ { "from": "2027-02-08", "to": "2027-03-09", "source": "Cabinet Division list, subject to change", "verified": false } ],
-    "busyDays": [ { "date": "2026-12-24", "why": { "en": "School holidays, the day before Christmas" }, "verified": false } ],
+    "busyDays": [ { "date": "2027-02-05", "why": { "en": "The eve of Chinese New Year" }, "verified": false } ],
     "weeklyRest": [ { "states": ["kedah"], "days": ["fri", "sat"], "source": "News reports, not confirmed", "verified": false } ]
   },
   "trip": {
