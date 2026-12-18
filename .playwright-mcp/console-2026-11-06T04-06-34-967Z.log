@@ -1,0 +1,2 @@
+[    4021ms] [WARNING] No available adapters. @ https://noren.yooi.me/en/welcome:0
+[    9189ms] [WARNING] The resource https://1-4qv3o66jpfokc3nmv7wbezzq5a-a4m246g6fztobjtzmldk66jlvi-l.client.protect.clerk.com/ins_3LOZdhYLoIfJIvPq9b79LIlQWwq/loader.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally. @ https://noren.yooi.me/en/welcome:0

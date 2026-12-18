@@ -1,0 +1,53 @@
+- generic [active] [ref=f1e1]:
+  - banner [ref=f1e2]:
+    - link "本文へ移動" [ref=f1e3] [cursor=pointer]:
+      - /url: "#main"
+    - generic [ref=f1e4]:
+      - generic [ref=f1e5]:
+        - link "Noren" [ref=f1e6] [cursor=pointer]:
+          - /url: /ja
+        - generic [ref=f1e10]: 長崎
+      - generic [ref=f1e11]:
+        - navigation "日本語 / English" [ref=f1e12]:
+          - link "日本語" [ref=f1e13] [cursor=pointer]:
+            - /url: /ja/welcome
+          - link "English" [ref=f1e14] [cursor=pointer]:
+            - /url: /en/welcome
+        - status "ログインを確認しています…" [ref=f1e15]
+  - main [ref=f1e17]:
+    - generic [ref=f1e18]:
+      - heading "誰かが、もう書き残している。" [level=1] [ref=f1e19]
+      - paragraph [ref=f1e20]: Noren は、長崎の地元のお店や場所と、そこについて人々が語ってきた物語を載せた地図です。
+      - link "地図をひらく" [ref=f1e22] [cursor=pointer]:
+        - /url: /ja/map
+      - figure [ref=f1e23]:
+        - generic "Noren を紹介する動画" [ref=f1e24]
+    - region [ref=f1e25]:
+      - generic [ref=f1e26]:
+        - heading "使いかた" [level=2] [ref=f1e27]
+        - list [ref=f1e28]:
+          - listitem [ref=f1e29]:
+            - heading "黄色いのれんを探す" [level=3] [ref=f1e30]
+            - paragraph [ref=f1e33]: 地図の黄色いのれんは、誰かがその場所の物語を書き残している印です。
+          - listitem [ref=f1e34]:
+            - heading "その奥にいる人を読む" [level=3] [ref=f1e35]
+            - paragraph [ref=f1e36]: 人々が書いたものを AI が短い物語にまとめ、AI が書いたことも明記します。どの文も、もとの投稿につながっています。
+          - listitem [ref=f1e37]:
+            - heading "あなたの話を加える" [level=3] [ref=f1e38]
+            - paragraph [ref=f1e39]: 自分の物語を書くことも、すでに投稿したもののリンクを貼ることもできます。「今もあります」をワンタップすると、次に来る人の役に立ち、スタンプ帳にそのお店のスタンプが入ります。
+        - paragraph [ref=f1e40]: 読むのは誰でもできます。投稿は、いまは招待制です。
+    - generic [ref=f1e41]:
+      - paragraph [ref=f1e42]: 次にのれんをくぐるとき、その誰かは、あなたかもしれません。
+      - link "地図をひらく" [ref=f1e43] [cursor=pointer]:
+        - /url: /ja/map
+  - contentinfo [ref=f1e44]:
+    - generic [ref=f1e45]:
+      - generic [ref=f1e46]:
+        - link "Noren とは" [ref=f1e47] [cursor=pointer]:
+          - /url: /ja/about
+        - link "クレジットとデータについて" [ref=f1e48] [cursor=pointer]:
+          - /url: /ja/notice
+        - link "削除を依頼する" [ref=f1e49] [cursor=pointer]:
+          - /url: /ja/takedown
+      - paragraph [ref=f1e50]: 日本語の表現は、ネイティブスピーカーによる確認中です。
+  - alert [ref=f1e51]

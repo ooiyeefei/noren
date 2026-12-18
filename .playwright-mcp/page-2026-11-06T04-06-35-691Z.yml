@@ -1,0 +1,51 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - link "Skip to content" [ref=e3] [cursor=pointer]:
+      - /url: "#main"
+    - generic [ref=e4]:
+      - link "Noren" [ref=e6] [cursor=pointer]:
+        - /url: /en
+      - generic [ref=e10]:
+        - navigation "日本語 / English" [ref=e11]:
+          - link "日本語" [ref=e12] [cursor=pointer]:
+            - /url: /ja/welcome
+          - link "English" [ref=e13] [cursor=pointer]:
+            - /url: /en/welcome
+        - status "Checking sign-in…" [ref=e14]
+  - main [ref=e16]:
+    - generic [ref=e17]:
+      - heading "Somebody already wrote it down." [level=1] [ref=e18]
+      - paragraph [ref=e19]: Noren is a map of Nagasaki's local places, with the stories people have told about them.
+      - link "Open the map" [ref=e21] [cursor=pointer]:
+        - /url: /en/map
+      - figure "3 minutes 29 seconds, with captions. The voice is synthetic, reading the maker's words." [ref=e22]:
+        - generic "A film introducing Noren" [ref=e23]
+    - region [ref=e25]:
+      - generic [ref=e26]:
+        - heading "How it works" [level=2] [ref=e27]
+        - list [ref=e28]:
+          - listitem [ref=e29]:
+            - heading "Look for the yellow noren" [level=3] [ref=e30]
+            - paragraph [ref=e33]: A yellow curtain on the map means somebody wrote down a story about that place.
+          - listitem [ref=e34]:
+            - heading "Read about the people behind it" [level=3] [ref=e35]
+            - paragraph [ref=e36]: AI gathers what people wrote into a short story, and says that it did. Every sentence links to the post it came from.
+          - listitem [ref=e37]:
+            - heading "Add what you saw" [level=3] [ref=e38]
+            - paragraph [ref=e39]: Write your own story, or paste a link to something you already posted. One tap on Still here helps the next visitor and puts the place's stamp in your stamp book.
+        - paragraph [ref=e40]: Anyone can read Noren. Adding to it is invite-only for now.
+    - generic [ref=e41]:
+      - paragraph [ref=e42]: Next time you walk through a noren, that somebody could be you.
+      - link "Open the map" [ref=e43] [cursor=pointer]:
+        - /url: /en/map
+  - contentinfo [ref=e44]:
+    - generic [ref=e45]:
+      - generic [ref=e46]:
+        - link "What is Noren?" [ref=e47] [cursor=pointer]:
+          - /url: /en/about
+        - link "Credits and your data" [ref=e48] [cursor=pointer]:
+          - /url: /en/notice
+        - link "Ask to remove something" [ref=e49] [cursor=pointer]:
+          - /url: /en/takedown
+      - paragraph [ref=e50]: Japanese wording is still being checked by native speakers.
+  - alert [ref=e51]
