@@ -77,7 +77,7 @@ type Subject = {
   replace(text: string, modelVersion: string): Promise<boolean>;
 };
 
-/** An interview statement: checked only while the owner's consent covers sending it to Modal. */
+/** An interview statement: checked only while the owner's consent covers sending it to the checker. */
 async function claimSubject(ctx: MutationCtx, check: ClaimCheck): Promise<Subject | null> {
   const translation = await ctx.db.get("claimTranslation", check.translationId);
   const claim = translation === null ? null : await ctx.db.get("claim", translation.claimId);
@@ -160,7 +160,7 @@ async function current(
     check.subject === "excerpt" ? await excerptSubject(ctx, check) : await claimSubject(ctx, check);
   if (subject === null) {
     // The words were edited, withdrawn, taken down or translated by a person, or the owner's
-    // consent no longer covers sending them to Modal: nothing is left to check, and nothing is sent.
+    // consent does not cover sending them to the checker: nothing is left to check, nothing is sent.
     await ctx.db.delete("translationCheck", check._id);
     return null;
   }

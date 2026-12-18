@@ -425,7 +425,7 @@ describe("consent", () => {
     for (const text of Object.values(nagasaki.consent.text))
       for (const name of Object.values(services)) expect(text).toContain(name);
     expect(nagasaki.consent.text.en).toContain(
-      "Modal (United States), which runs an open-weight model that checks the translations",
+      "an AI service (Anthropic, Meta Platforms or Modal, United States) to suggest statements, translate them and check the translations",
     );
   });
 });

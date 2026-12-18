@@ -48,18 +48,29 @@ describe("region loader", () => {
     );
   });
 
-  it("lists a consent version as naming Modal only when its text names Modal in every language", () => {
-    expect(nagasaki().consent.versionsNamingModal).toContain(nagasaki().consent.textVersion);
+  it("lists a consent version as naming a company only when its text names it in every language", () => {
+    const { consent } = nagasaki();
+    expect(consent.versionsNaming.anthropic).toContain(consent.textVersion);
     const unnamed = (r: RegionConfig) =>
-      (r.consent.text.ja = r.consent.text.ja!.replaceAll("Modal", "米国の事業者"));
-    expect(problemOf(parse(unnamed))).toContain("must name Modal");
-    // A text that does not name Modal is valid as long as it is not listed: the check stays off.
+      (r.consent.text.ja = r.consent.text.ja!.replaceAll("Anthropic", "米国の事業者"));
+    expect(problemOf(parse(unnamed))).toContain("must name Anthropic");
+    // A text that does not name a company is valid as long as it is not listed for that company:
+    // no interview words go there.
     expect(
       parse((r) => {
         unnamed(r);
-        r.consent.versionsNamingModal = [];
+        r.consent.versionsNaming.anthropic = [];
       }).ok,
     ).toBe(true);
+    // Each company is checked on its own: a text listed for Modal must name Modal too.
+    expect(consent.versionsNaming.modal).toContain(consent.textVersion);
+    expect(
+      problemOf(
+        parse(
+          (r) => (r.consent.text.en = r.consent.text.en!.replaceAll("Modal", "another company")),
+        ),
+      ),
+    ).toContain("must name Modal");
   });
 
   it("takes aerial photos only from an HTTPS tile template, and they are optional", () => {

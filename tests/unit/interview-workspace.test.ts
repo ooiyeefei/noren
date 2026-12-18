@@ -188,7 +188,7 @@ describe("interview workspace", () => {
         textVersion: "v3",
         requiredScopes: [],
         text: { ja: "同意", en: "Consent" },
-        versionsNamingModal: [],
+        versionsNaming: { anthropic: [], meta: [], modal: [] },
       },
     };
     expect(consentTextFor(region, "unknown")).toEqual({

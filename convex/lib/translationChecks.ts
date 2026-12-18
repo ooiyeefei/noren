@@ -1,3 +1,4 @@
+import { textModelProvider } from "../../src/lib/ai/model-provider";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -9,11 +10,16 @@ export function checkSetting(): string | undefined {
 }
 
 /**
- * The check sends a person's words and their translation to Modal, so it runs only on interview
- * statements whose owner agreed to a consent text that names Modal, while that consent stands.
- * Anything else gets no check and stays as it was: shown, labelled machine-translated.
+ * The check sends a person's words and their translation to the company the setting points at
+ * (Anthropic, Meta or our Modal endpoint), so it runs only on interview statements whose owner
+ * agreed to a consent text that says that company checks translations, while that consent stands.
+ * Anything else gets no check and stays as it was: shown, labelled machine-translated. So does
+ * everything while the setting points at the Vercel AI Gateway, which no consent text names.
  */
 export async function consentCoversCheck(ctx: QueryCtx, claim: Doc<"claim">): Promise<boolean> {
+  const setting = checkSetting();
+  const company = setting === undefined ? null : textModelProvider(setting);
+  if (company === null || company === "gateway") return false;
   if (claim.origin !== "interview" || claim.sourceTranscriptId === undefined) return false;
   const transcript = await ctx.db.get("transcript", claim.sourceTranscriptId);
   const interview =
@@ -28,7 +34,7 @@ export async function consentCoversCheck(ctx: QueryCtx, claim: Doc<"claim">): Pr
     consent !== null &&
     consent.withdrawnAt === undefined &&
     place !== null &&
-    regionConfig(place.regionId).consent.versionsNamingModal.includes(consent.textVersion)
+    regionConfig(place.regionId).consent.versionsNaming[company].includes(consent.textVersion)
   );
 }
 

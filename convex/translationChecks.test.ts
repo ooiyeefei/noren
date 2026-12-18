@@ -26,6 +26,8 @@ const UNFAITHFUL =
   "My grandmother started this shop, the best coffee shop in Nagasaki, at the end of the Showa era.";
 const STILL_UNFAITHFUL = "Grandmother opened the best coffee shop in Nagasaki in the Showa era.";
 const SETTING = "modal:noren-glimmer";
+/** An earlier consent text: it says Modal checks translations and names no other checker. */
+const MODAL_ONLY_TEXT = "draft-3";
 const ADDED = ["the best coffee shop in Nagasaki"];
 const MISSING = ["payment is cash only"];
 
@@ -875,6 +877,31 @@ describe("the check action", () => {
   });
 
   describe("consent", () => {
+    it("the check goes to the company the setting names, and only a text naming that company as checker covers it", async () => {
+      const s = await setup();
+      // The setting points at a Claude model. An owner who agreed to the earlier text, which says
+      // Modal checks translations, is not sent to Anthropic.
+      vi.stubEnv("AI_MODEL_CHECK_TRANSLATION", "claude-haiku-5-5");
+      await s.setConsent({ textVersion: MODAL_ONLY_TEXT });
+      await s.save(FAITHFUL);
+      expect(await s.checks()).toEqual([]);
+      // The same owner is still covered while the setting points at Modal.
+      vi.stubEnv("AI_MODEL_CHECK_TRANSLATION", SETTING);
+      await s.save(FAITHFUL, await s.claim());
+      expect(await s.checks()).toEqual([expect.objectContaining({ status: "pending" })]);
+    });
+
+    it("today's text covers a Claude checker, and no text covers the gateway", async () => {
+      const s = await setup();
+      // No consent text names the Vercel AI Gateway, whichever model sits behind it.
+      vi.stubEnv("AI_MODEL_CHECK_TRANSLATION", "anthropic/claude-haiku-5-5");
+      await s.save(FAITHFUL);
+      expect(await s.checks()).toEqual([]);
+      vi.stubEnv("AI_MODEL_CHECK_TRANSLATION", "claude-haiku-5-5");
+      await s.save(FAITHFUL, await s.claim());
+      expect(await s.checks()).toEqual([expect.objectContaining({ status: "pending" })]);
+    });
+
     it("an owner who agreed to a text that does not name Modal: no check, and nothing reaches the adapter", async () => {
       const s = await setup();
       await s.setConsent({ textVersion: "draft-2" });

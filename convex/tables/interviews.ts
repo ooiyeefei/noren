@@ -135,7 +135,7 @@ export const interviewTables = {
    * A second model's check of one machine translation against the words it translates (convex/lib/
    * translationChecks.ts), run when AI_MODEL_CHECK_TRANSLATION is set. Two kinds share one queue,
    * one run and one wake of the endpoint:
-   * - an interview statement's translation, only while the owner's consent names Modal
+   * - an interview statement's translation, only while the owner's consent names the checker
    *   (consentCoversCheck); rows written before quotes were checked have no `subject`;
    * - a found post's quote's translation (`subject: "excerpt"`): a stranger's public words, which no
    *   consent covers or needs (excerptIsCheckable).

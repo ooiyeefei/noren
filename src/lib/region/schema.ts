@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { CONSENT_SCOPES, SCRIPTS, SOURCE_ADAPTER_IDS } from "../domain/constants";
 
+/** How each company that can run the translation check is written in a consent text. */
+export const CONSENT_COMPANY_NAMES = {
+  anthropic: "Anthropic",
+  meta: "Meta Platforms",
+  modal: "Modal",
+} as const;
+export type ConsentCompany = keyof typeof CONSENT_COMPANY_NAMES;
+
 // A region picks from the fixed lists in domain/constants; it cannot add new values without code
 // (a new adapter needs an implementation anyway).
 
@@ -104,10 +112,19 @@ export const regionSchema = z
       text: localised,
       requiredScopes: z.array(z.enum(CONSENT_SCOPES)),
       /**
-       * The consent text versions that name Modal. The translation check sends a person's words to
-       * Modal, so it runs only on interviews whose recorded consent has one of these versions.
+       * For each company whose model can run the translation check, the consent text versions that
+       * say it checks translations. The check sends a person's words and their translation to the
+       * company AI_MODEL_CHECK_TRANSLATION points at, so it runs only on interviews whose recorded
+       * consent has one of the versions listed for that company. A company with no list, and the
+       * Vercel AI Gateway (which has none), gets no interview words.
        */
-      versionsNamingModal: z.array(z.string().min(1)),
+      versionsNaming: z
+        .strictObject({
+          anthropic: z.array(z.string().min(1)).default([]),
+          meta: z.array(z.string().min(1)).default([]),
+          modal: z.array(z.string().min(1)).default([]),
+        })
+        .default({ anthropic: [], meta: [], modal: [] }),
     }),
     minimumAge: z.number().int().min(0).max(30),
     retention: z.strictObject({
@@ -290,14 +307,16 @@ export const regionSchema = z
     }
 
     // A processor reaches people's words only when the text they agreed to names it. Older texts
-    // are gone, but the current one is here: if it is listed as naming Modal, it must.
+    // are gone, but the current one is here: if it is listed as naming a company, it must.
     const { consent } = region;
-    if (consent.versionsNamingModal.includes(consent.textVersion)) {
+    for (const company of Object.keys(CONSENT_COMPANY_NAMES) as ConsentCompany[]) {
+      const name = CONSENT_COMPANY_NAMES[company];
+      if (!consent.versionsNaming[company].includes(consent.textVersion)) continue;
       for (const [l, text] of Object.entries(consent.text)) {
-        if (!text.includes("Modal")) {
+        if (!text.includes(name)) {
           fail(
             ["consent", "text", l],
-            `must name Modal: "${consent.textVersion}" is listed in versionsNamingModal`,
+            `must name ${name}: "${consent.textVersion}" is listed in versionsNaming.${company}`,
           );
         }
       }
