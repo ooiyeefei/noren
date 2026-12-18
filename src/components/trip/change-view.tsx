@@ -245,10 +245,14 @@ function SuggestedChange({
           </select>
         </div>
       )}
+      <p id={`${id}-apply`} className={helpClass}>
+        {m.changeSendConsent} {m.partyConsent}
+      </p>
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
           className={buttonClass}
+          aria-describedby={`${id}-apply`}
           disabled={op === undefined || busy}
           onClick={() => op && onApply(op, words ?? sent)}
         >
@@ -359,13 +363,18 @@ export function ChangeWords(props: ChangeWordsProps): React.JSX.Element {
             </div>
             {props.voice && (
               <div className="space-y-1">
+                <p className={helpClass}>{m.voiceSendConsent} {m.partyConsent}</p>
                 {props.voice((text) => setWords((w) => (w.trim() ? `${w.trim()} ${text}` : text)))}
                 <p className={helpClass}>{ m.ownVoiceNote }</p>
               </div>
             )}
+            <p id={`${id}-send`} className={helpClass}>
+              {m.changeWordsSendConsent} {m.partyConsent}
+            </p>
             <button
               type="button"
               className={buttonClass}
+              aria-describedby={`${id}-send`}
               disabled={reading || words.trim() === ""}
               onClick={() => void read()}
             >
@@ -520,6 +529,7 @@ export function ChangeView(props: ChangeViewProps): React.JSX.Element {
         <h2 id={`${id}-quick`} className="font-sans text-[20px] font-bold">
           {m.quickHeading}
         </h2>
+        <p className={helpClass}>{m.changeSendConsent} {m.partyConsent}</p>
         <div className="max-w-xs space-y-1">
           <label htmlFor={`${id}-day`} className="block font-bold">
             {m.changeDayLabel}
