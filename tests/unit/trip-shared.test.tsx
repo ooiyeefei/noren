@@ -68,7 +68,7 @@ function trip(overrides: Partial<SharedTrip> = {}): SharedTrip {
     days: [
       {
         index: 1,
-        date: "2026-12-20",
+        date: "2026-12-13",
         night: bId,
         items: [
           { kind: "drive", from: aId, to: bId, minutes: 95, kilometres: 120, estimated: true },

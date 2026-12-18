@@ -1,8 +1,8 @@
 import type { PartySnapshot, Pin, TripRequest } from "@/lib/trip/types";
 import { PLACES, REGION } from "./trip-world";
 
-// Twenty parties on the owner's route and dates: start and end Kuala Lumpur, nights at Alor Setar,
-// George Town, George Town and Ipoh, five days from 2026-12-20 (a Sunday). Every party is a request
+// Twenty parties on the sample route: start and end Kuala Lumpur, nights at Alor Setar,
+// George Town, George Town and Ipoh, five days from 2026-12-13 (a Sunday). Every party is a request
 // the engine must plan without a fault, with each of five seeds (SC-302).
 //
 // Day 1 drives Kuala Lumpur to Alor Setar: 315 minutes by the road table, over the region's
@@ -15,7 +15,7 @@ const GUESSES = REGION.trip!.guesses;
 
 export const SEEDS = ["seed-a", "seed-b", "seed-c", "seed-d", "seed-e"] as const;
 
-export const OWNER_NIGHTS = ["alor-setar", "george-town", "george-town", "ipoh"];
+export const SAMPLE_NIGHTS = ["alor-setar", "george-town", "george-town", "ipoh"];
 
 function traveller(key: string, ageBand: Traveller["ageBand"], extra: Partial<Traveller> = {}): Traveller {
   return { key, ageBand, rules: [], likes: [], skips: [], ...extra };
@@ -46,14 +46,14 @@ export function guessedParty(travellers: Traveller[]): PartySnapshot {
   };
 }
 
-export function ownerRoute(party: PartySnapshot, pins: Pin[] = []): TripRequest {
+export function sampleRoute(party: PartySnapshot, pins: Pin[] = []): TripRequest {
   return {
     regionId: "malaysia-west",
     start: "kuala-lumpur",
     end: "kuala-lumpur",
     days: 5,
-    startDate: "2026-12-20",
-    nights: [...OWNER_NIGHTS],
+    startDate: "2026-12-13",
+    nights: [...SAMPLE_NIGHTS],
     party,
     pins,
   };
@@ -108,11 +108,11 @@ function party(name: string, request: TripRequest): PartyCase {
 export const PARTIES: PartyCase[] = [
   party(
     "one adult",
-    ownerRoute(setParty([traveller("t1", "adult", { likes: ["history", "coffee"] })])),
+    sampleRoute(setParty([traveller("t1", "adult", { likes: ["history", "coffee"] })])),
   ),
   party(
     "two adults",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["food", "history"] }),
         traveller("t2", "adult", { likes: ["nature", "coffee"], skips: ["drinks"] }),
@@ -121,7 +121,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "four adults",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { likes: ["food"] }),
@@ -135,7 +135,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "grandparent step-free with a child who rests",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "older", { rules: ["step-free"], likes: ["history"] }),
         traveller("t2", "child", { likes: ["food"], rests: { after: "lunch", minutes: 45 } }),
@@ -145,7 +145,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "halal family",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { rules: ["halal"], likes: ["food"] }),
@@ -159,7 +159,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "vegetarian",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { rules: ["vegetarian"], likes: ["food", "nature"] }),
         traveller("t2", "adult", { likes: ["coffee"] }),
@@ -168,7 +168,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "wheelchair user",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { rules: ["step-free", "toilet-near", "short-walks"], likes: ["art"] }),
@@ -180,7 +180,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "toddler and teen",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["food"] }),
         traveller("t2", "toddler", { rules: ["high-chair"], rests: { after: "lunch", minutes: 60 } }),
@@ -190,7 +190,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "party of eight",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { likes: ["food"] }),
@@ -208,11 +208,11 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "no likes at all",
-    ownerRoute(setParty([traveller("t1", "adult"), traveller("t2", "adult")])),
+    sampleRoute(setParty([traveller("t1", "adult"), traveller("t2", "adult")])),
   ),
   party(
     "a rule no record can check",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { rules: ["vegan"], likes: ["food"] }),
         traveller("t2", "adult", { likes: ["history"] }),
@@ -221,17 +221,17 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "traveller who joins on day 3",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["history"] }),
         traveller("t2", "adult", { rules: ["pork-free"], likes: ["food"], days: [3, 4, 5] }),
       ]),
     ),
   ),
-  party("no limits set", ownerRoute(guessedParty([traveller("t1", "adult", { likes: ["food"] }), traveller("t2", "adult", { likes: ["art"] })]))),
+  party("no limits set", sampleRoute(guessedParty([traveller("t1", "adult", { likes: ["food"] }), traveller("t2", "adult", { likes: ["art"] })]))),
   party(
     "older couple",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "older", { rules: ["sit-often", "toilet-near", "short-walks"], likes: ["history"] }),
@@ -243,7 +243,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "prayer times",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { rules: ["halal"], likes: ["food"] }),
@@ -255,7 +255,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "work and rest needs",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { rules: ["quiet"], likes: ["coffee"] }),
@@ -272,7 +272,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "no alcohol and no pork",
-    ownerRoute(
+    sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { rules: ["no-alcohol", "pork-free"], likes: ["drinks", "food"] }),
@@ -284,7 +284,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "pins, one a place on the map",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["history", "food"] }),
         traveller("t2", "adult", { likes: ["art"] }),
@@ -294,7 +294,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "early and late meals, short stretches",
-    ownerRoute(
+    sampleRoute(
       setParty([traveller("t1", "adult", { likes: ["nature"] }), traveller("t2", "teen", { likes: ["music"] })], {
         limits: { stretchMinutes: 90, dayDriveMinutes: 360 },
         meals: { lunch: "13:30", dinner: "18:30" },
@@ -304,7 +304,7 @@ export const PARTIES: PartyCase[] = [
   ),
   party(
     "two travellers, one leaves after day 3",
-    ownerRoute(
+    sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["food", "history"] }),
         traveller("t2", "adult", { rules: ["step-free"], likes: ["art"], days: [1, 2, 3] }),
@@ -318,7 +318,7 @@ export const PARTIES: PartyCase[] = [
  * and no rules, so that a single added answer is the only difference between two plans.
  */
 export function pairBase(): TripRequest {
-  return ownerRoute(
+  return sampleRoute(
     setParty(
       [
         traveller("t1", "adult", { likes: ["history", "food"] }),

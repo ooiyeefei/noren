@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyChange, planTrip } from "@/lib/trip";
 import type { Candidate, ChangeOp, KeptStop, Pin, Plan, Stop, TripRequest } from "@/lib/trip/types";
 import { checkPlan, foodCategory, observe, stopsOf, turnFaults, verdictOf, type Fault } from "../fixtures/trip-check";
-import { ownerRoute, setParty, traveller } from "../fixtures/trip-parties";
+import { sampleRoute, setParty, traveller } from "../fixtures/trip-parties";
 import { PLACES, REGION, haversineMetres, world } from "../fixtures/trip-world";
 
 // What each change does (contracts/engine.md, "What each change does"), judged by invariants 5, 7
@@ -96,7 +96,7 @@ function expectRefused(before: Outcome, result: Outcome, label: string) {
   expect(added.detail, label).toMatch(/^\S+$/);
 }
 
-const base = () => start(ownerRoute(party()));
+const base = () => start(sampleRoute(party()));
 
 describe("the base plan", () => {
   it("is made, and has open stops on the day in George Town", () => {
@@ -219,7 +219,7 @@ describe("add_pin", () => {
 
 describe("lighten", () => {
   const pinned: Pin = { id: "pin-day2", day: 2, at: "15:30", minutes: 45, pin: { lat: 5.4161, lng: 100.3327 } };
-  const request = ownerRoute(party(), [pinned]);
+  const request = sampleRoute(party(), [pinned]);
 
   it("with two stops done: the done stops and the pin stay, day 2 has fewer stops, other days are identical", () => {
     const first = start(request);
@@ -282,7 +282,7 @@ describe("quieter", () => {
     const before = base();
     const { after, faults } = apply(before, { op: "quieter", day: 3 });
     expect(messages(faults)).toEqual([]);
-    const reference = "2026-12-20";
+    const reference = "2026-12-13";
     const unmet = (slot: string) => after.plan.unmet.some((entry) => entry.slot === slot);
     for (const entry of openStops(after.plan, 3)) {
       const place = candidate(entry.stop)!;
@@ -300,7 +300,7 @@ describe("quieter", () => {
 
   it("with no place in reach that has a record, the stops stay and unmet says so; no place is called quiet", () => {
     const noQuiet = PLACES.map((p) => ({ ...p, facts: p.facts.filter((f) => f.key !== "quiet_room") }));
-    const before = start(ownerRoute(party()), noQuiet);
+    const before = start(sampleRoute(party()), noQuiet);
     const { after } = apply(before, { op: "quieter", day: 3 }, noQuiet);
     expect(changedSlots(before.plan, after.plan)).toEqual([]);
     expect(after.plan.unmet.length).toBeGreaterThan(before.plan.unmet.length);
@@ -383,7 +383,7 @@ describe("weather", () => {
     const world0 = PLACES.filter(
       (p) => !indoor.includes(p.category ?? "") || (foodCategory(p.category) && p.placeId.includes("-rp-")),
     );
-    const before = start(ownerRoute(party()), world0);
+    const before = start(sampleRoute(party()), world0);
     const { after } = apply(before, { op: "weather", day: 3, kind: "rain" }, world0);
     for (const entry of openStops(after.plan, 3)) {
       if (!indoor.includes(candidate(entry.stop)?.category ?? "")) {
@@ -415,7 +415,7 @@ describe("move_night", () => {
   });
 
   it("is refused when a drive would pass the limit the organiser set", () => {
-    const before = start(ownerRoute(party({ limits: { stretchMinutes: 120, dayDriveMinutes: 330 } })));
+    const before = start(sampleRoute(party({ limits: { stretchMinutes: 120, dayDriveMinutes: 330 } })));
     expect(before.plan.days).toHaveLength(5);
     expectRefused(before, apply(before, { op: "move_night", night: 2, to: "tanjung-malim" }).after, "move_night too far");
   });
@@ -427,7 +427,7 @@ describe("move_night", () => {
 });
 
 describe("no op loosens a hard rule", () => {
-  const strict = ownerRoute(
+  const strict = sampleRoute(
     setParty(
       [
         traveller("t1", "older", { rules: ["step-free", "halal"], likes: ["history"] }),

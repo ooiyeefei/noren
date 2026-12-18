@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planTrip } from "@/lib/trip";
 import type { Plan, Stop, TripRequest } from "@/lib/trip/types";
 import { checkPlan, observe, stopsOf, turnFaults, type Fault } from "../fixtures/trip-check";
-import { PARTIES, SEEDS, ownerRoute, setParty, traveller } from "../fixtures/trip-parties";
+import { PARTIES, SEEDS, sampleRoute, setParty, traveller } from "../fixtures/trip-parties";
 import { world } from "../fixtures/trip-world";
 
 // Invariant 6 (SC-306, research R13): every traveller with likes gets their turn, evenly, on the
@@ -56,7 +56,7 @@ describe("a traveller with no likes", () => {
   });
 
   it("is not given a turn when others in the party have likes", () => {
-    const request = ownerRoute(
+    const request = sampleRoute(
       setParty([
         traveller("t1", "adult", { likes: ["food"] }),
         traveller("t2", "adult"),
@@ -72,7 +72,7 @@ describe("a traveller with no likes", () => {
 
 describe("a traveller who joins on day 3", () => {
   it("has turns on days 3 to 5 only, and the others keep theirs on every day", () => {
-    const request = ownerRoute(
+    const request = sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { likes: ["history"] }),
@@ -98,7 +98,7 @@ describe("a traveller who joins on day 3", () => {
 
 describe("a short day", () => {
   // Light days have two turn slots and four travellers have likes: two are left out each day and go first the next.
-  const request = ownerRoute(
+  const request = sampleRoute(
     setParty(
       [
         traveller("t1", "adult", { likes: ["food"] }),
@@ -125,7 +125,7 @@ describe("a short day", () => {
 
 describe("two travellers who do not like the same things", () => {
   it("a paired stop, when there is one, sits beside the turn of the other traveller", () => {
-    const request = ownerRoute(
+    const request = sampleRoute(
       setParty(
         [
           traveller("t1", "adult", { likes: ["nature"] }),
